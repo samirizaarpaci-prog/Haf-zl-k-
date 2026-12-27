@@ -5,16 +5,21 @@
       (10 dk, 25 dk, 63 dk, 156 dk, 391 dk). 5 kez hatırlanınca satır tamamdır.
    2) Toplu: bütün satırlar tamamlanınca sayfa bütün olarak aynı aralarla 5 kez sorulur.
    3) Uzun: ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları (1, 3, 6, 16, 39, 98, 244, 610 gün). Son aradan sonra 610 günde bir.
+   Zorlanılan: üst üste 2 kez hatırlanmayan satır güçlendirmeye girer (3 dk ilk kelimeye bakarak, 6 dk bakmadan; yanlışta
+   yine 3 dk), ikisi de bilinince 10 dakikalık döngüsü baştan başlar. Üst üste 2 kez hatırlanmayan sayfada takılınan satırlar
+   seçilir, güçlendirilir, sonra toplu döngü 10 dakikadan başlar; o sayfanın uzun araları 1, 2, 4, 8, 16 gün olur ve üst üste
+   5 kez hatırlanınca normal aralara (39 gün) döner.
    "Hatırlamadım": satırda satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
    Soru her saatte kendi vaktinde gelir, uyku saatinde de. Cevaplanmayan soru aşamasını koruyarak bekler; sıradaki ara
    cevap verildiği andan sayılır. Uyku saatinde bildirim sessizdir, kalkışta bekleyenler bir kez daha hatırlatılır.
 
+   Satır { n, gelir, y: üst üste yanlış, g: güçlendirme adımı }. Sayfada y, zor ve guc: { "3": { g, gelir } } olabilir.
    durum.sayfalar[no] = { satir: 15, s: { "1": { n, gelir } }, toplu: null | { n, gelir }, uzun: null | { k, gun } }
    durum.gunluk["YYYY-AA-GG"][no] = { e: ezberlenen satır, s: [hatırlanan, hatırlanmayan], t: [..], u: [..] } */
 (function (kok) {
   'use strict';
   const DK = 60000, SAYFA = 604, SATIR = 15, ILK = 10, CARPAN = 2.5, KEZ = 5;
-  const UZUN = [1, 3, 6, 16, 39, 98, 244, 610];
+  const UZUN = [1, 3, 6, 16, 39, 98, 244, 610], ZOR_KEZ = 5, GUC = [3, 6], YANLIS = 2;
   const VARSAYILAN_AYAR = { bildirim: true, uykuBas: '23:00', uykuSon: '07:00', saat: '09:00' };
 
   /* ── gün ve saat ── */
@@ -53,6 +58,8 @@
     if (obje(d.sayfalar)) for (const no of Object.keys(d.sayfalar)) {
       const p = d.sayfalar[no]; if (!(+no >= 1 && +no <= SAYFA) || !obje(p) || !obje(p.s)) continue;
       o.sayfalar[no] = { satir: p.satir >= 1 && p.satir <= SATIR ? p.satir : SATIR, s: p.s, toplu: p.toplu || null, uzun: p.uzun || null };
+      if (p.y) o.sayfalar[no].y = p.y; if (p.zor) o.sayfalar[no].zor = true;
+      if (p.toplu && obje(p.guc) && Object.keys(p.guc).length) o.sayfalar[no].guc = p.guc;
     }
     if (obje(d.gunluk)) o.gunluk = d.gunluk;
     return o;
@@ -65,6 +72,27 @@
   const tamamSatir = p => Object.keys(p.s).filter(k => p.s[k].n >= KEZ).length;
   const ara = n => ILK * Math.pow(CARPAN, n); // dakika
   const sonra = (d, now, n) => now + Math.round(ara(n) * DK);
+
+  /** Uzun tekrarda hatırlanınca sıradaki basamak: { k, gun, zor }. */
+  function uzunSonra(k, zor) {
+    if (!zor) { k = Math.min(UZUN.length - 1, k + 1); return { k, gun: UZUN[k], zor: false }; }
+    if (++k < ZOR_KEZ) return { k, gun: Math.pow(2, k), zor: true };
+    const y = UZUN.findIndex(g => g >= Math.pow(2, k)); return { k: y, gun: UZUN[y], zor: false };
+  }
+  /** Güçlendirme cevabı. true: iki adım da bilindi. */
+  function gucCevap(x, ok, now) {
+    x.g = ok ? x.g + 1 : 0;
+    if (x.g >= GUC.length) return true;
+    x.gelir = now + GUC[x.g] * DK; return false;
+  }
+  /** Zorlanılan sayfada takılınan satırları güçlendirmeye alır; toplu tekrar onlar bitince başlar. */
+  function gucSec(d, no, satirlar, now) {
+    const p = d.sayfalar[no]; if (!p || !p.toplu || !satirlar.length) return false;
+    p.guc = {}; for (const k of satirlar) p.guc[k] = { g: 0, gelir: now + GUC[0] * DK };
+    p.toplu = { n: 0, gelir: null };
+    return true;
+  }
+  const secilebilir = p => !!p.toplu && !p.guc && p.toplu.n === 0 && (p.y || 0) >= YANLIS;
 
   function yaz(d, now, no, tur, ok) {
     const g = gunOf(now), G = d.gunluk[g] = d.gunluk[g] || {}, x = G[no] = G[no] || {};
@@ -103,28 +131,47 @@
     return true;
   }
 
-  /** Cevap. soru: { no, tur: 's'|'t'|'u', satir? }. Sonuç: { olay: 'devam'|'bas'|'satirTamam'|'toplu'|'uzun', gelir?, gun? } */
+  /** Cevap. soru: { no, tur: 's'|'t'|'u', satir? }. Sonuç: { olay: 'devam'|'bas'|'satirTamam'|'toplu'|'uzun'|'guc'|'gucDevam'|'gucBitti'|'zorSayfa', gelir?, gun? } */
   function cevap(d, soru, ok, now) {
     const p = d.sayfalar[soru.no]; if (!p) return null;
     const bugun = gunOf(now);
     yaz(d, now, soru.no, soru.tur, ok);
     if (soru.tur === 's') {
+      if (p.guc) { // sayfanın takılınan satırı
+        const y = p.guc[soru.satir];
+        if (!gucCevap(y, ok, now)) return { olay: ok ? 'gucDevam' : 'guc', gelir: y.gelir };
+        delete p.guc[soru.satir];
+        if (Object.keys(p.guc).length) return { olay: 'gucBitti' };
+        delete p.guc; p.toplu = { n: 0, gelir: sonra(d, now, 0) };
+        return { olay: 'toplu', gelir: p.toplu.gelir };
+      }
       const x = p.s[soru.satir];
+      if (ok) delete x.y; else x.y = (x.y || 0) + 1;
+      if (x.g !== undefined || x.y >= YANLIS) {
+        x.n = 0; if (x.g === undefined) x.g = 0;
+        if (!gucCevap(x, ok, now)) return { olay: ok ? 'gucDevam' : 'guc', gelir: x.gelir };
+        delete x.g; x.gelir = sonra(d, now, 0); return { olay: 'gucBitti', gelir: x.gelir };
+      }
       if (!ok) { x.n = 0; x.gelir = sonra(d, now, 0); return { olay: 'bas', gelir: x.gelir }; }
       x.n++;
       if (x.n < KEZ) { x.gelir = sonra(d, now, x.n); return { olay: 'devam', gelir: x.gelir }; }
       x.gelir = null;
       return topluyaGec(d, p, now) ? { olay: 'toplu', gelir: p.toplu.gelir } : { olay: 'satirTamam' };
     }
-    if (!ok) { p.uzun = null; p.toplu = { n: 0, gelir: sonra(d, now, 0) }; return { olay: 'bas', gelir: p.toplu.gelir }; }
+    if (!ok) {
+      p.uzun = null; p.toplu = { n: 0, gelir: sonra(d, now, 0) }; p.y = (p.y || 0) + 1;
+      if (p.y < YANLIS) return { olay: 'bas', gelir: p.toplu.gelir };
+      p.zor = true; return { olay: 'zorSayfa', gelir: p.toplu.gelir };
+    }
+    delete p.y;
     if (soru.tur === 't') {
       p.toplu.n++;
       if (p.toplu.n < KEZ) { p.toplu.gelir = sonra(d, now, p.toplu.n); return { olay: 'devam', gelir: p.toplu.gelir }; }
       p.toplu = null; p.uzun = { k: 0, gun: gunEkle(bugun, UZUN[0]) };
       return { olay: 'uzun', gun: p.uzun.gun };
     }
-    p.uzun.k = Math.min(UZUN.length - 1, p.uzun.k + 1);
-    p.uzun.gun = gunEkle(bugun, UZUN[p.uzun.k]);
+    const sr = uzunSonra(p.uzun.k, p.zor); if (!sr.zor) delete p.zor;
+    p.uzun = { k: sr.k, gun: gunEkle(bugun, sr.gun) };
     return { olay: 'uzun', gun: p.uzun.gun };
   }
 
@@ -134,8 +181,9 @@
     const l = [];
     for (const no of Object.keys(d.sayfalar)) {
       const p = d.sayfalar[no];
-      if (p.toplu) l.push({ no: +no, tur: 't', n: p.toplu.n, gelir: p.toplu.gelir });
-      else if (!p.uzun) for (const k of Object.keys(p.s)) if (p.s[k].n < KEZ) l.push({ no: +no, tur: 's', satir: +k, n: p.s[k].n, gelir: p.s[k].gelir });
+      if (p.guc) for (const k of Object.keys(p.guc)) l.push({ no: +no, tur: 's', satir: +k, n: 0, g: p.guc[k].g, gelir: p.guc[k].gelir });
+      else if (p.toplu) l.push({ no: +no, tur: 't', n: p.toplu.n, gelir: p.toplu.gelir });
+      else if (!p.uzun) for (const k of Object.keys(p.s)) if (p.s[k].n < KEZ) l.push({ no: +no, tur: 's', satir: +k, n: p.s[k].n, g: p.s[k].g, gelir: p.s[k].gelir });
     }
     return l.sort((a, b) => a.gelir - b.gelir || a.no - b.no || a.satir - b.satir);
   }
@@ -144,7 +192,7 @@
       .map(no => ({ no: +no, tur: 'u', n: d.sayfalar[no].uzun.k, gun: d.sayfalar[no].uzun.gun }));
   }
   /* Yakın sorular birleşir: ara çok kısalmasın diye payı aranın beşte biri, en çok 5 dk (ilk soruda 2 dk). */
-  const pay = x => Math.min(5, ara(x.n) / 5) * DK;
+  const pay = x => Math.min(5, (x.g === undefined ? ara(x.n) : GUC[x.g]) / 5) * DK;
   /** Şimdi sorulacaklar, sayfa ve satır sırasıyla. acik: soru ekranı açıkken yakın sorular da hemen sorulur. */
   function sorular(d, now, acik) {
     const k = kisalar(d), u = uzunlar(d, gunOf(now));
@@ -187,10 +235,10 @@
     for (const g of Object.keys(d.gunluk)) if (g.startsWith(ay)) al(g).yapilan = d.gunluk[g];
     for (const no of Object.keys(d.sayfalar)) {
       const u = d.sayfalar[no].uzun; if (!u) continue;
-      let g = u.gun < bugun ? bugun : u.gun, k = u.k, tahmin = false;
+      let g = u.gun < bugun ? bugun : u.gun, k = u.k, zor = d.sayfalar[no].zor, tahmin = false;
       while (g.slice(0, 7) <= ay) {
         if (g.startsWith(ay)) al(g).plan.push({ no: +no, k, tahmin });
-        k = Math.min(UZUN.length - 1, k + 1); g = gunEkle(g, UZUN[k]); tahmin = true;
+        const sr = uzunSonra(k, zor); k = sr.k; zor = sr.zor; g = gunEkle(g, sr.gun); tahmin = true;
       }
     }
     return G;
@@ -203,6 +251,6 @@
   }
 
   const API = { DK, SAYFA, SATIR, KEZ, UZUN, gunOf, gunYazi, gunTarih, gunEkle, gunFark, dk, saatYazi, gunSaat, uykudan, cuz, cuzSayfalari, yeni, temizle, sayfa, asama,
-    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, cevap, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
+    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, cevap, gucSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else kok.Ezber = API;
 })(this);

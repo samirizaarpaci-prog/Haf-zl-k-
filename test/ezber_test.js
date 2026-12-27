@@ -59,6 +59,30 @@ dene('toplu ve uzunda hatırlamadım: toplu döngü baştan, satırlar tamam kal
   E.cevap(d, { no: 20, tur: 't' }, true, t + 10 * M); E.cevap(d, { no: 20, tur: 't' }, false, t + 35 * M);
   assert.equal(d.sayfalar[20].toplu.n, 0); assert.equal(E.tamamSatir(d.sayfalar[20]), 15);
 });
+const S = (no, satir) => ({ no, tur: 's', satir }), P = no => ({ no, tur: 't' });
+dene('iki yanlış: satır 3 dk, 6 dk güçlenir, sonra 10 dk baştan', () => {
+  const d = kur(); let t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 5, 1, t); const x = () => d.sayfalar[5].s[1];
+  const c = ok => { t = x().gelir; const r = E.cevap(d, S(5, 1), ok, t); return [r.olay, (x().gelir - t) / M]; };
+  assert.deepEqual(c(false), ['bas', 10]); assert.deepEqual(c(true), ['devam', 25]); assert.deepEqual(c(false), ['bas', 10]); // araya doğru girdi
+  assert.deepEqual(c(false), ['guc', 3]); assert.deepEqual(c(true), ['gucDevam', 6]); assert.deepEqual(c(false), ['guc', 3]);
+  assert.deepEqual(c(true), ['gucDevam', 6]); assert.deepEqual(c(true), ['gucBitti', 10]); assert.equal(x().n, 0);
+  assert.deepEqual(c(true), ['devam', 25]); assert.equal(E.sorular(d, t + 25 * M)[0].g, undefined);
+});
+dene('iki yanlış: sayfada seçilen satırlar güçlenir, aralar 1, 2, 4, 8, 16, sonra 39, 98', () => {
+  const d = JSON.parse(JSON.stringify(bitmis)); let t = T(d.sayfalar[20].uzun.gun, '10:00'); const p = () => d.sayfalar[20];
+  assert.equal(E.cevap(d, { no: 20, tur: 'u' }, false, t).olay, 'bas'); assert(!E.secilebilir(p()));
+  t += 10 * M; assert.equal(E.cevap(d, P(20), false, t).olay, 'zorSayfa'); assert(E.secilebilir(p()));
+  assert.equal(E.kisalar(d)[0].gelir, t + 10 * M); // seçmeden geçilirse toplu döngü
+  assert(E.gucSec(d, 20, [3, 7], t)); assert.deepEqual(E.temizle(JSON.parse(JSON.stringify(d))), d);
+  assert.equal(E.olaylar(d, t)[0].metin, '20. sayfa: 3, 7. satır'); assert.equal(E.sorular(d, t + 3 * M).length, 2);
+  for (const k of [3, 7]) E.cevap(d, S(20, k), true, t + 3 * M);
+  assert.equal(E.cevap(d, S(20, 3), true, t + 9 * M).olay, 'gucBitti');
+  assert.deepEqual(E.cevap(d, S(20, 7), true, t + 9 * M), { olay: 'toplu', gelir: t + 19 * M }); assert(!p().guc);
+  const [son] = sonaKadar(d, P(20), t + 19 * M); let g = E.gunOf(son); const a = [], tah = [], gunler = [];
+  for (const ay of ['2026-12', '2027-01', '2027-02', '2027-03']) for (const [x, v] of Object.entries(E.takvim(d, ay, son))) if (v.plan.length) tah.push(x);
+  for (let i = 0; i < 7; i++) { const y = p().uzun.gun; gunler.push(y); a.push(E.gunFark(g, y)); g = y; E.cevap(d, { no: 20, tur: 'u' }, true, T(g, '10:00')); }
+  assert.deepEqual(a, [1, 2, 4, 8, 16, 39, 98]); assert.deepEqual(tah.sort(), gunler.filter(x => x < '2027-04')); assert(!p().zor);
+});
 dene('satır sayısı: işaretli satırın altına inmez, kısa sayfa topluya geçer', () => {
   const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 1, 7, t);
   assert(!E.satirSayisi(d, 1, 6, t)); assert(E.satirSayisi(d, 1, 7, t)); assert(!E.satirIsaretle(d, 1, 8, t));

@@ -7,7 +7,7 @@ KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src
 CIKTI = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hafizlik-ekran'
 os.makedirs(CIKTI, exist_ok=True)
 KOPRU = """window.__b=[];window.__izin=false;window.HafizlikAndroid={bildirimler(j){window.__b.push(JSON.parse(j))},bildirimIzni(){return window.__izin},
-izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.1.0'}};"""
+izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.2.0'}};"""
 
 class Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -76,6 +76,18 @@ with sync_playwright() as pw:
     ileri(24 * 60); s.click('text=Tekrara başla'); assert 'Uzun tekrar' in m('.soru-ad')
     s.click('text="Hatırladım"'); s.click('text="Tamam"'); assert durum()['sayfalar']['12']['uzun']['k'] == 1
     s.reload(); assert durum()['sayfalar']['12']['uzun']['k'] == 1 and s.locator('#perde').is_hidden()
+    # üst üste iki yanlış: sayfa
+    ileri(4 * 24 * 60); s.click('text=Tekrara başla')
+    s.click('text="Hatırlamadım"'); s.click('text="Tamam"'); ileri(11); s.click('text=Tekrara başla'); s.click('text="Hatırlamadım"')
+    assert 'Nerede takıldın' in m('.soru-ad'); s.click('text=Geri al'); assert 'Sayfanın tamamı' in m('.soru-ad'); s.click('text="Hatırlamadım"')
+    satir(3).click(); satir(7).click(); satir(9).click(); satir(9).click(); resim('takilinan'); tasma()
+    s.click('text=2 satırı güçlendir'); s.click('text="Tamam"'); assert sorted(durum()['sayfalar']['12']['guc']) == ['3', '7']
+    s.evaluate("window.hafizlikDeneme('sayfa:12')"); resim('guclenen'); s.click('[data-e=kapat]')
+    ileri(4); s.click('text=Tekrara başla'); assert 'Güçlendirme 1' in m('.soru-ad') and 'ilk kelimesine' in m('.soru-alt'); resim('guc-soru')
+    for _ in range(2): s.click('text="Hatırladım"')
+    s.click('text="Tamam"'); ileri(7); s.click('text=Tekrara başla'); assert 'bakmadan' in m('.soru-alt')
+    for _ in range(2): s.click('text="Hatırladım"')
+    s.click('text="Tamam"'); assert 'guc' not in durum()['sayfalar']['12'] and durum()['sayfalar']['12']['zor']
     # dolu örnek
     s.evaluate("window.hafizlikDeneme('ornek')"); resim('ornek-bugun')
     for x in ('sayfalar', 'takvim', 'ayarlar'):
