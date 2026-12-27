@@ -186,7 +186,7 @@ h1,h2,h3{text-wrap:balance;letter-spacing:-.01em}
 .nasil{padding-left:34px;display:grid;gap:9px;font-size:15px;color:var(--yazi2)}
 .nasil b{color:var(--yazi)}
 .nasil li::marker{color:var(--yaldiz);font-weight:700}
-.menu{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(11,23,56,.95);border-top:1px solid var(--cizgi)}
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--zemin);border-top:1px solid var(--cizgi)}
 .menu > div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px 8px}
 .menu button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:14px;font-size:12px;font-weight:650;color:var(--yazi3)}
 .menu svg{width:24px;height:24px}
@@ -526,7 +526,7 @@ window.hafizlikGeri = () => {
 window.hafizlikOnPlan = () => { bildir(); if (sekme !== 'ayarlar') ciz(); };
 window.hafizlikIzin = () => ciz();
 /** Bildirime dokunulunca sorular açılır. */
-window.hafizlikSoru = () => { diyalogKapat(); if (E.sorular(durum, simdi()).length) EYLEM.basla(); else { oturum = null; acikSayfa = 0; EYLEM.sekme('bugun'); } };
+window.hafizlikSoru = () => { diyalogKapat(); if (E.sorular(durum, simdi()).length) { EYLEM.basla(); console.info('Soru ekranı: ' + $('.soru-ad b').textContent); } else { oturum = null; acikSayfa = 0; EYLEM.sekme('bugun'); } };
 /* Dakika geçtikçe saatler ve yeni gelen sorular güncellenir (cevaplanan soru ve yazılan sayı bozulmaz). */
 let sonGun = E.gunOf(simdi());
 setInterval(() => {

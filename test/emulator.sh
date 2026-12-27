@@ -38,8 +38,7 @@ PY
 )
 if [ -n "$YER" ]; then adb shell input tap $YER; sleep 5; else yaz "Bildirimin yeri bulunamadı"; hata=1; fi
 resim 08-soru
-adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull /sdcard/u.xml ekran/u2.xml > /dev/null 2>&1
-grep -q "Hatırlamadım" ekran/u2.xml; kontrol "Bildirimden soru açıldı" $?
+adb logcat -d -s HafizlikSayfa:V | grep -q "Soru ekranı: 3. satır"; kontrol "Bildirimden soru açıldı" $?
 ac bil 3; resim 09-cevap
 bildirimler | grep -q tekrar_vakti; [ $? -ne 0 ]; kontrol "Cevaplayınca bildirim kalktı" $?
 adb shell dumpsys alarm | grep -q "$P.TEKRAR"; kontrol "Sıradaki soru kuruldu" $?
