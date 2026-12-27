@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hafızlık</title>
+<style>
+/* Düzen: tek sütun, altta 4 sekme. Zemin her zaman lacivert; yeşil yalnızca ezberlenen/hatırlanan için, yaldız sıradaki iş için. */
+:root{
+  --zemin:#0B1738; --yuzey:#13224C; --yuzey2:#1C2E60; --cizgi:rgba(170,192,255,.13); --cizgi2:rgba(170,192,255,.26);
+  --yazi:#EDF1FB; --yazi2:#AAB6D6; --yazi3:#8492B8;
+  --vurgu:#9DB5FF; --vurgu-ust:#0A1534; --vurgu-zemin:rgba(157,181,255,.13); --vurgu-cizgi:rgba(157,181,255,.42);
+  --yesil:#2FB675; --yesil-acik:#6FDDA6; --yesil-ust:#04210F; --yesil-z:rgba(47,182,117,.17);
+  --yaldiz:#E8C877; --yaldiz-z:rgba(232,200,119,.15); --tehlike:#FF938A; --tehlike-z:rgba(255,147,138,.14);
+  --golge:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(3,8,26,.28);
+  --desen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23E8C877' stroke-opacity='.09'%3E%3Crect x='14' y='14' width='16' height='16'/%3E%3Crect x='14' y='14' width='16' height='16' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E");
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--zemin)}
+body{min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:16px;line-height:1.45;color:var(--yazi);background:var(--zemin);-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body.kilitli{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+svg{display:block}
+:focus-visible{outline:3px solid var(--vurgu);outline-offset:2px;border-radius:10px}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.01em}
+.kabuk{max-width:560px;margin:0 auto;padding:16px 16px 112px}
+.ust{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(160deg,#1B2F6B,#24408F);color:var(--yaldiz);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px var(--cizgi2)}
+.logo svg{width:26px;height:26px}
+.ust h1{font-size:25px;line-height:1.1;font-weight:800}
+.ust p{font-size:13.5px;color:var(--yazi2);margin-top:2px}
+.bolum{margin-top:22px}
+.bolum-bas{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 10px}
+.bolum-bas h2{font-size:17px;font-weight:750}
+.bolum-bas span{font-size:13px;color:var(--yazi2)}
+.kart{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:18px;box-shadow:var(--golge);padding:16px}
+.kart + .kart{margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:999px;font-weight:700;font-size:15.5px;text-align:center;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:20px;height:20px}
+.btn.birincil{background:var(--vurgu);color:var(--vurgu-ust)}
+.btn.yaldizli{background:var(--yaldiz);color:#241A02}
+.btn.yesil{background:var(--yesil);color:var(--yesil-ust)}
+.btn.hafif{background:var(--yuzey2);color:var(--yazi)}
+.btn.tehlikeli{background:var(--tehlike-z);color:var(--tehlike)}
+.btn.genis{width:100%}
+.kucuk-btn{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font-weight:700;font-size:14px;color:var(--vurgu);background:var(--vurgu-zemin);box-shadow:inset 0 0 0 1.5px var(--vurgu-cizgi)}
+/* üst kart */
+.kapak{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px 20px;background:var(--desen),radial-gradient(120% 80% at 100% 0%,rgba(232,200,119,.16),rgba(232,200,119,0) 60%),linear-gradient(160deg,#182B66,#223C88);box-shadow:0 12px 32px rgba(3,8,26,.45)}
+.kapak::before{content:"";position:absolute;inset:7px;border:1px solid rgba(232,200,119,.28);border-radius:16px;pointer-events:none}
+.kapak > *{position:relative}
+.kapak .etiket{font-size:14px;color:#C9D4F2}
+.kapak .buyuk{display:flex;align-items:baseline;gap:9px;margin-top:2px}
+.kapak .buyuk b{font-size:60px;line-height:1.05;font-weight:780;letter-spacing:-.02em;color:var(--yaldiz);font-variant-numeric:tabular-nums}
+.kapak .buyuk span{font-size:19px;font-weight:650}
+.kapak h2{font-size:22px;font-weight:800;line-height:1.25}
+.kapak p{font-size:14.5px;color:#D3DCF5;margin-top:6px}
+.kapak .btn{margin-top:16px}
+/* sayfa sırası */
+.sira{display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:18px;box-shadow:var(--golge)}
+.sira + .sira{margin-top:9px}
+.sira .metin{flex:1;min-width:0}
+.sira .metin b{display:block;font-size:16px;font-weight:700}
+.sira .metin small{display:block;font-size:13px;color:var(--yazi2)}
+.sira > svg{width:18px;height:18px;color:var(--yazi3);flex:none}
+.mini{flex:none;width:36px;height:50px;padding:5px;border-radius:7px;border:1px solid var(--cizgi2);background:var(--zemin);display:flex;flex-direction:column;justify-content:space-between}
+.mini i{display:block;height:1.6px;border-radius:2px;background:rgba(170,192,255,.3)}
+.mini i.e{background:var(--yesil)}
+.serit{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--tehlike-z)}
+.serit.sakin{background:var(--yaldiz-z)}
+.serit svg{width:22px;height:22px;flex:none;color:var(--tehlike)}
+.serit.sakin svg{color:var(--yaldiz)}
+.serit span{flex:1;font-size:13.5px;color:var(--yazi2)}
+.serit b{display:block;font-size:15px;color:var(--yazi)}
+/* cüzler ve sayfalar */
+.cuzler{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none}
+.cuzler::-webkit-scrollbar{display:none}
+.cuzler button{flex:none;min-width:46px;min-height:44px;border-radius:14px;text-align:center;font-weight:700;font-size:15px;color:var(--yazi2);background:var(--yuzey);border:1px solid var(--cizgi)}
+.cuzler button[aria-pressed="true"]{background:var(--vurgu);color:var(--vurgu-ust);border-color:transparent}
+.cuzler button.var:not([aria-pressed="true"]){color:var(--yesil-acik)}
+.izgara{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.izgara button{position:relative;overflow:hidden;aspect-ratio:3/4;border-radius:12px;background:var(--yuzey);border:1px solid var(--cizgi);text-align:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.izgara button i{position:absolute;left:0;right:0;bottom:0;background:rgba(47,182,117,.38)}
+.izgara button span{position:relative}
+.izgara button.g-toplu{border:2px solid var(--yaldiz)}
+.izgara button.g-uzun{background:var(--yesil);color:var(--yesil-ust)}
+.aciklama{display:flex;flex-wrap:wrap;gap:8px 16px;margin:14px 4px 0;font-size:13px;color:var(--yazi2)}
+.aciklama span{display:flex;align-items:center;gap:6px}
+.aciklama i{width:14px;height:14px;border-radius:4px;background:var(--yuzey);border:1px solid var(--cizgi2)}
+.aciklama .a{background:linear-gradient(0deg,rgba(47,182,117,.55) 50%,var(--yuzey) 50%)}
+.aciklama .t{border:2px solid var(--yaldiz)}
+.aciklama .u{background:var(--yesil);border:0}
+.git{display:flex;gap:10px;margin-bottom:14px}
+.git input{flex:1;min-width:0;min-height:50px;padding:0 16px;border-radius:15px;border:1.5px solid var(--cizgi2);background:var(--yuzey);font-size:17px;font-weight:650}
+.git input::placeholder{color:var(--yazi3);font-weight:500}
+.git input:focus{outline:none;border-color:var(--vurgu)}
+/* tam ekran katman: sayfa ve soru */
+.katman{position:fixed;inset:0;z-index:40;background:var(--zemin);overflow-y:auto;animation:katman .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes katman{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.katman-ic{max-width:560px;min-height:100%;margin:0 auto;padding:12px 16px 28px;display:flex;flex-direction:column}
+.katman-bas{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.katman-bas div{flex:1;min-width:0}
+.katman-bas h2{font-size:22px;font-weight:800;line-height:1.2}
+.katman-bas p{font-size:13.5px;color:var(--yazi2)}
+.kare-btn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--yazi2);background:var(--yuzey);flex:none}
+.kare-btn svg{width:22px;height:22px}
+.kare-btn:disabled{opacity:.3}
+.yonerge{font-size:14.5px;color:var(--yazi2);margin:0 2px 12px}
+/* mushaf sayfası: 15 satır */
+.mushaf{position:relative;border-radius:20px;padding:16px 14px;background:var(--yuzey);border:1px solid rgba(232,200,119,.45);box-shadow:var(--golge)}
+.mushaf::before{content:"";position:absolute;inset:5px;border:1px solid rgba(232,200,119,.2);border-radius:15px;pointer-events:none}
+.satir{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:42px}
+.satir em{order:2;width:24px;font-style:normal;font-size:13px;font-weight:700;color:var(--yazi3);text-align:center;font-variant-numeric:tabular-nums}
+.satir u{flex:1;display:flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:9px;text-decoration:none;background:var(--zemin);box-shadow:inset 0 0 0 1.5px var(--cizgi2);transition:background-color .25s}
+.satir.e u{background:var(--yesil);box-shadow:none}
+.satir.e em{color:var(--yesil-acik)}
+.satir u i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(4,33,15,.65)}
+.satir u i.d{background:var(--yesil-ust)}
+.satir u small{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--yesil-ust);font-variant-numeric:tabular-nums}
+.satir u svg{width:18px;height:18px;margin-left:auto;color:var(--yesil-ust);stroke-width:3}
+.satir.sor u{box-shadow:0 0 0 3px var(--yaldiz)}
+.satir-ayar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 10px 10px 16px}
+.satir-ayar span{flex:1;font-size:13px;color:var(--yazi2)}
+.satir-ayar span b{display:block;font-size:15px;color:var(--yazi)}
+.satir-ayar output{min-width:26px;text-align:center;font-size:19px;font-weight:750}
+.satir-ayar .kare-btn{background:var(--yuzey2)}
+.durum-kart{display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:14px 16px;border-radius:16px;background:var(--yaldiz-z)}
+.durum-kart.uzun{background:var(--yesil-z)}
+.durum-kart svg{width:24px;height:24px;flex:none;color:var(--yaldiz)}
+.durum-kart.uzun svg{color:var(--yesil-acik)}
+.durum-kart b{display:block}
+.durum-kart small{font-size:13.5px;color:var(--yazi2)}
+.noktalar{display:flex;gap:7px;margin-top:6px}
+.noktalar i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--yaldiz)}
+.noktalar i.d{background:var(--yaldiz)}
+/* soru */
+.soru-ad{text-align:center;padding:6px 0 14px}
+.soru-ad b{display:block;font-size:34px;font-weight:800;line-height:1.15;color:var(--yaldiz)}
+.soru-ad span{font-size:15px;color:var(--yazi2)}
+.soru .mushaf{padding:12px 14px}
+.soru .satir{height:27px}
+.soru .satir u{height:17px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--cizgi)}
+.soru .satir.e u{background:rgba(47,182,117,.3);box-shadow:none}
+.soru .satir.sor u{background:var(--yesil);box-shadow:0 0 0 3px var(--yaldiz)}
+.soru .satir.sor em{color:var(--yaldiz);font-size:15px}
+.soru-alt{position:sticky;bottom:0;margin:auto -16px -28px;padding:14px 16px 28px;background:var(--zemin)}
+.soru-alt p{text-align:center;font-size:14px;color:var(--yazi2);margin-bottom:12px}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ikili .btn{min-height:60px;font-size:16px;padding:0 10px}
+.bitti{margin:auto;text-align:center;padding:30px 10px}
+.bitti .yuvarlak{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:var(--yesil);color:var(--yesil-ust)}
+.bitti .yuvarlak svg{width:40px;height:40px;stroke-width:2.6}
+.bitti h2{font-size:24px}
+.bitti p{color:var(--yazi2);margin:8px 0 20px}
+/* takvim */
+.ay-bas{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ay-bas h2{font-size:19px;font-weight:780}
+.takvim{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.takvim span{text-align:center;font-size:12px;font-weight:650;color:var(--yazi3);padding-bottom:4px}
+.takvim button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;border-radius:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.takvim button.bugun{box-shadow:inset 0 0 0 1.5px var(--vurgu)}
+.takvim button[aria-pressed="true"]{background:var(--yuzey2)}
+.takvim button.gecti{color:var(--yazi2)}
+.takvim div{display:flex;gap:3px;height:17px}
+.takvim small{min-width:17px;height:17px;padding:0 4px;border-radius:9px;font-size:11px;line-height:17px;font-weight:750;text-align:center}
+.r-plan{background:var(--yaldiz);color:#241A02}
+.r-tahmin{color:var(--yaldiz);box-shadow:inset 0 0 0 1px rgba(232,200,119,.6)}
+.r-yap{background:var(--yesil);color:var(--yesil-ust)}
+.aciklama small{min-width:17px;height:17px;border-radius:9px}
+/* ayarlar */
+.ayar{padding:0;overflow:hidden}
+.ayar > *{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 16px}
+.ayar > * + *{border-top:1px solid var(--cizgi)}
+.ayar span{flex:1;min-width:0}
+.ayar b{display:block;font-weight:650;font-size:15.5px}
+.ayar small{display:block;font-size:13px;color:var(--yazi2)}
+.ayar input[type="time"]{flex:none;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--cizgi2);background:var(--yuzey2);font-size:17px;font-weight:650}
+.anahtar{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:31px;border-radius:999px;background:var(--cizgi2);position:relative;cursor:pointer}
+.anahtar::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:transform .2s}
+.anahtar:checked{background:var(--yesil)}
+.anahtar:checked::after{transform:translateX(21px)}
+.nasil{padding-left:34px;display:grid;gap:9px;font-size:15px;color:var(--yazi2)}
+.nasil b{color:var(--yazi)}
+.nasil li::marker{color:var(--yaldiz);font-weight:700}
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(11,23,56,.95);border-top:1px solid var(--cizgi)}
+.menu > div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px 8px}
+.menu button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:14px;font-size:12px;font-weight:650;color:var(--yazi3)}
+.menu svg{width:24px;height:24px}
+.menu button[aria-current="page"]{color:var(--vurgu)}
+.zemin-perde{position:fixed;inset:0;z-index:60;background:rgba(3,8,26,.66);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.diyalog{width:100%;max-width:520px;max-height:85vh;overflow-y:auto;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:22px;padding:20px;animation:katman .2s}
+.diyalog h3{font-size:19px;font-weight:800;margin-bottom:8px}
+.diyalog p,.diyalog li{color:var(--yazi2);font-size:15px}
+.diyalog ul{margin:0 0 4px 18px;display:grid;gap:6px}
+.diyalog h4{margin:12px 0 6px}
+.diyalog .butonlar{display:flex;gap:10px;margin-top:18px}
+.diyalog .butonlar .btn{flex:1}
+.tost{position:fixed;left:16px;right:16px;bottom:92px;z-index:70;max-width:528px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 10px 12px 16px;border-radius:16px;background:#E8EDFA;color:#12204A;font-size:14.5px;font-weight:550;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tost span{flex:1}
+.tost button{font-weight:780;color:#27459C;padding:8px}
+body.kilitli .tost{bottom:14px}
+body.soruda .tost{bottom:112px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kabuk">
+  <header class="ust"><div class="logo" id="logo" aria-hidden="true"></div><div><h1>Hafızlık</h1><p id="ust-yazi"></p></div></header>
+  <main id="icerik"></main>
+</div>
+<nav class="menu" aria-label="Sekmeler"><div id="menu"></div></nav>
+<div id="katman" class="katman" role="dialog" aria-modal="true" hidden></div>
+<div id="perde" class="zemin-perde" hidden><div id="diyalog" class="diyalog" role="dialog" aria-modal="true"></div></div>
+<div id="tost" class="tost" role="status" aria-live="polite" hidden></div>
+<script src="ezber.js"></script>
+<script>
+'use strict';
+const E = window.Ezber, A = window.HafizlikAndroid || null;
+const ANAHTAR = 'hafizlik604.durum.v1', YENILIK_ANAHTARI = 'hafizlik604.yenilik';
+/* En üstteki sürüm app/build.gradle içindeki surumAdi ile aynı olmalı. */
+const YENILIKLER = [
+  ['1.0.0', ['604 sayfalık Diyanet mushafında sayfa sayfa, satır satır ezber.',
+    'Ezberlenen satır yeşile döner; 10 dakikadan başlayıp 2,5 katına çıkan aralarla 5 kez sorulur.',
+    'Satırlar bitince sayfa toplu olarak 5 kez sorulur.',
+    'Ertesi günden sonra Bilgi Odası aralıklarıyla (1, 3, 6, 16, 39, 98, 244, 610 gün) devam eder.',
+    'Takvim, tekrar bildirimleri ve uyku saati.']],
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const simdi = () => Date.now();
+window.addEventListener('error', e => console.error('Sayfa hatası: ' + e.message + ' (' + e.lineno + ')'));
+function kopru(ad, ...a) {
+  try { if (A && typeof A[ad] === 'function') return A[ad](...a); } catch (e) { console.error('köprü ' + ad + ': ' + e); }
+  return undefined;
+}
+const yol = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const IKON = {
+  sayfa: yol('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 11h7M8.5 14.5h7M12 18h3.5"/>'),
+  izgara: yol('<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  takvim: yol('<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  ayar: yol('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+  tik: yol('<path d="M20 6L9 17l-5-5"/>'), ileri: yol('<path d="M9 18l6-6-6-6"/>'), geri: yol('<path d="M15 18l-6-6 6-6"/>'),
+  arti: yol('<path d="M12 5v14M5 12h14"/>'), eksi: yol('<path d="M5 12h14"/>'), kapat: yol('<path d="M18 6L6 18M6 6l12 12"/>'),
+  don: yol('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  zil: yol('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
+  saat: yol('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+};
+
+/* ════════ Durum ════════ */
+let durum;
+try { durum = E.temizle(JSON.parse(localStorage.getItem(ANAHTAR) || 'null')); } catch (e) { durum = E.yeni(); }
+let sekme = 'bugun', cuz = 1, acikSayfa = 0, oturum = null, takAy = E.gunOf(simdi()).slice(0, 7), takGun = E.gunOf(simdi());
+/* Kısa sorulardan birinin sayfasına en son bakılan cüzden başla */
+{ const n = Object.keys(durum.sayfalar).map(Number).filter(x => E.asama(durum.sayfalar[x]) === 'satir'); if (n.length) cuz = E.cuz(n[0]); }
+
+function kaydet() {
+  try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)); } catch (e) { console.error('kayıt yazılamadı: ' + e); }
+  bildir();
+}
+function bildir() {
+  const n = simdi();
+  kopru('bildirimler', JSON.stringify({ acik: durum.ayar.bildirim, bekleyen: E.sorular(durum, n).length, olaylar: E.olaylar(durum, n) }));
+}
+/** İşi yapar, kaydeder; "Geri al" eski hâline döndürür. */
+function yap(is, yazi) {
+  const eski = JSON.stringify(durum), r = is();
+  if (r === false) return r;
+  kaydet();
+  const mesaj = yazi && yazi(r);
+  if (mesaj) tost(mesaj, () => { durum = E.temizle(JSON.parse(eski)); kaydet(); ciz(); });
+  return r;
+}
+
+/* ════════ Yazılar ════════ */
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+function gunAdi(g) {
+  const f = E.gunFark(E.gunOf(simdi()), g), d = E.gunTarih(g);
+  if (f === 0) return 'bugün'; if (f === 1) return 'yarın'; if (f === -1) return 'dün';
+  return d.getDate() + ' ' + AYLAR[d.getMonth()] + (d.getFullYear() !== new Date(simdi()).getFullYear() ? ' ' + d.getFullYear() : '');
+}
+const zaman = ms => { const g = E.gunOf(ms); return (g === E.gunOf(simdi()) ? '' : gunAdi(g) + ' ') + E.saatYazi(ms); };
+function kalan(ms) {
+  const m = Math.ceil((ms - simdi()) / E.DK);
+  if (m <= 0) return 'şimdi'; if (m < 60) return m + ' dk';
+  return Math.floor(m / 60) + ' sa' + (m % 60 ? ' ' + m % 60 + ' dk' : '');
+}
+const buyuk = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+
+/* ════════ Çizim ════════ */
+const SEKMELER = [['bugun', 'Bugün', 'sayfa'], ['sayfalar', 'Sayfalar', 'izgara'], ['takvim', 'Takvim', 'takvim'], ['ayarlar', 'Ayarlar', 'ayar']];
+function ciz() {
+  $('#logo').innerHTML = IKON.sayfa;
+  $('#menu').innerHTML = SEKMELER.map(([id, ad, i]) => '<button type="button" data-e="sekme" data-d="' + id + '"' + (sekme === id ? ' aria-current="page"' : '') + '>' + IKON[i] + ad + '</button>').join('');
+  const s = E.sayilar(durum);
+  $('#ust-yazi').textContent = s.ezberSatir ? s.ezberSatir + ' satır ezberlendi · ' + s.uzun + ' sayfa uzun tekrarda' : 'Satır satır ezber, zamanında tekrar';
+  $('#icerik').innerHTML = { bugun: bugunHtml, sayfalar: sayfalarHtml, takvim: takvimHtml, ayarlar: ayarlarHtml }[sekme]();
+  const secili = $('.cuzler [aria-pressed="true"]'); if (secili) secili.parentNode.scrollLeft = secili.offsetLeft - secili.parentNode.clientWidth / 2 + 22;
+  katmanCiz();
+}
+const mini = p => '<span class="mini" aria-hidden="true">' + Array.from({ length: p.satir }, (_, i) => '<i' + (p.s[i + 1] ? ' class="e"' : '') + '></i>').join('') + '</span>';
+
+function sayfaDurumu(no) {
+  const p = E.sayfa(durum, no), a = E.asama(p), n = simdi();
+  if (a === 'uzun') return 'Sıradaki tekrar ' + (p.uzun.gun <= E.gunOf(n) ? 'bugün' : gunAdi(p.uzun.gun));
+  if (a === 'toplu') return 'Toplu tekrar ' + p.toplu.n + '/5 · ' + (p.toplu.gelir <= n ? 'şimdi' : zaman(p.toplu.gelir));
+  const e = E.ezberli(p), k = E.kisalar(durum).find(x => x.no === +no);
+  return e + '/' + p.satir + ' satır ezberlendi' + (k ? ' · ' + (k.gelir <= n ? 'soru var' : zaman(k.gelir)) : '');
+}
+const sayfaSirasi = no => '<button type="button" class="sira" data-e="sayfa" data-d="' + no + '">' + mini(E.sayfa(durum, no)) + '<span class="metin"><b>' + no + '. sayfa</b><small>' + E.cuz(no) + '. cüz · ' + esc(sayfaDurumu(no)) + '</small></span>' + IKON.ileri + '</button>';
+
+function bugunHtml() {
+  const n = simdi(), l = E.sorular(durum, n), sr = E.siradaki(durum, n), S = Object.keys(durum.sayfalar).map(Number);
+  let h;
+  if (l.length) {
+    const s = l.filter(x => x.tur === 's').length, p = l.length - s;
+    h = '<div class="kapak"><p class="etiket" style="margin:0">Tekrar vakti</p><div class="buyuk"><b>' + l.length + '</b><span>' + [s && (p ? s + ' satır' : 'satır'), p && (s ? p + ' sayfa' : 'sayfa')].filter(Boolean).join(', ') + '</span></div>' +
+      '<button type="button" class="btn yaldizli genis" data-e="basla">Tekrara başla</button></div>';
+  } else if (sr) {
+    h = '<div class="kapak"><p class="etiket" style="margin:0">Sıradaki soru</p><div class="buyuk"><b>' + E.saatYazi(sr.gelir) + '</b><span>' + (E.gunOf(sr.gelir) === E.gunOf(n) ? kalan(sr.gelir) + ' sonra' : gunAdi(E.gunOf(sr.gelir))) + '</span></div>' +
+      '<p>' + sr.no + '. sayfa, ' + (sr.tur === 's' ? sr.satir + '. satır' : 'sayfanın tamamı') + '. O zamana kadar yeni satır ezberleyebilirsin.</p></div>';
+  } else {
+    h = '<div class="kapak"><h2>' + (S.length ? 'Bekleyen tekrar yok' : 'Ezberleyeceğin sayfayı seç') + '</h2><p>' + (S.length ? 'Yeni bir sayfaya başlayabilirsin.' : 'Ezberlediğin her satıra dokun. Satır yeşile döner, ilk soru 10 dakika sonra gelir.') + '</p>' +
+      '<button type="button" class="btn yaldizli genis" data-e="sekme" data-d="sayfalar">Sayfa seç</button></div>';
+  }
+  if (S.length && durum.ayar.bildirim) {
+    if (kopru('bildirimIzni') === false) h += '<div class="serit">' + IKON.zil + '<span><b>Bildirimler kapalı</b>Soru vakti gelince haber veremem.</span><button type="button" class="kucuk-btn" data-e="izin">İzin ver</button></div>';
+    else if (kopru('kesinVar') === false) h += '<div class="serit sakin">' + IKON.saat + '<span><b>Sorular geç gelebilir</b>Tam vaktinde gelmesi için “Alarmlar ve hatırlatıcılar” iznini aç.</span><button type="button" class="kucuk-btn" data-e="kesin">Aç</button></div>';
+  }
+  const calisilan = S.filter(x => E.asama(durum.sayfalar[x]) !== 'uzun');
+  if (calisilan.length) h += '<section class="bolum"><div class="bolum-bas"><h2>Ezberlenen sayfalar</h2><span>' + calisilan.length + ' sayfa</span></div>' + calisilan.map(sayfaSirasi).join('') +
+    '<button type="button" class="btn hafif genis" style="margin-top:12px" data-e="sekme" data-d="sayfalar">' + IKON.arti + 'Başka sayfa seç</button></section>';
+  const uz = S.filter(x => durum.sayfalar[x].uzun).sort((a, b) => durum.sayfalar[a].uzun.gun < durum.sayfalar[b].uzun.gun ? -1 : 1);
+  if (uz.length) h += '<section class="bolum"><div class="bolum-bas"><h2>Uzun tekrar</h2><span>' + uz.length + ' sayfa</span></div>' + uz.slice(0, 5).map(sayfaSirasi).join('') +
+    (uz.length > 5 ? '<button type="button" class="btn hafif genis" style="margin-top:12px" data-e="sekme" data-d="takvim">Hepsini takvimde gör</button>' : '') + '</section>';
+  return h;
+}
+
+function sayfalarHtml() {
+  const varMi = c => E.cuzSayfalari(c).some(x => durum.sayfalar[x]);
+  return '<form class="git" id="git" novalidate><input id="git-no" type="number" inputmode="numeric" min="1" max="604" placeholder="Sayfa numarası (1-604)" aria-label="Sayfa numarası"><button class="btn birincil">Aç</button></form>' +
+    '<div class="bolum-bas"><h2>' + cuz + '. cüz</h2><span>' + E.cuzSayfalari(cuz)[0] + '-' + E.cuzSayfalari(cuz).slice(-1)[0] + '. sayfalar</span></div>' +
+    '<div class="cuzler" role="group" aria-label="Cüzler">' + Array.from({ length: 30 }, (_, i) => '<button type="button" data-e="cuz" data-d="' + (i + 1) + '" aria-label="' + (i + 1) + '. cüz" aria-pressed="' + (cuz === i + 1) + '"' + (varMi(i + 1) ? ' class="var"' : '') + '>' + (i + 1) + '</button>').join('') + '</div>' +
+    '<div class="izgara">' + E.cuzSayfalari(cuz).map(no => {
+      const p = durum.sayfalar[no], a = E.asama(p);
+      return '<button type="button" data-e="sayfa" data-d="' + no + '" class="g-' + a + '" aria-label="' + no + '. sayfa">' + (a === 'satir' || a === 'toplu' ? '<i style="height:' + Math.round(100 * E.ezberli(p) / p.satir) + '%"></i>' : '') + '<span>' + no + '</span></button>';
+    }).join('') + '</div><div class="aciklama"><span><i></i>Başlanmadı</span><span><i class="a"></i>Ezberleniyor</span><span><i class="t"></i>Toplu tekrarda</span><span><i class="u"></i>Uzun tekrarda</span></div>';
+}
+
+/* ── sayfa ekranı ── */
+function satirlarHtml(p, sor, dugme) {
+  const n = simdi();
+  return Array.from({ length: p.satir }, (_, i) => {
+    const k = i + 1, x = p.s[k], et = dugme ? 'button type="button" data-e="satir" data-d="' + k + '"' : 'div';
+    let ic = '', ad = k + '. satır';
+    if (x && dugme) {
+      ic = x.n >= E.KEZ ? IKON.tik : Array.from({ length: E.KEZ }, (_, j) => '<i' + (j < x.n ? ' class="d"' : '') + '></i>').join('') + '<small>' + (x.gelir <= n ? 'soru var' : zaman(x.gelir)) + '</small>';
+      ad += x.n >= E.KEZ ? ', tamamlandı' : ', ezberlendi, ' + x.n + '/5';
+    }
+    return '<' + et + ' class="satir' + (x ? ' e' : '') + (sor && (sor === k || sor === 'hepsi') ? ' sor' : '') + '" aria-label="' + ad + '"><em>' + k + '</em><u>' + ic + '</u></' + (dugme ? 'button' : 'div') + '>';
+  }).join('');
+}
+const noktalar = n => '<div class="noktalar" aria-label="' + n + '/5">' + Array.from({ length: 5 }, (_, i) => '<i' + (i < n ? ' class="d"' : '') + '></i>').join('') + '</div>';
+
+function sayfaHtml(no) {
+  const p = E.sayfa(durum, no), a = E.asama(p), e = E.ezberli(p);
+  let ust;
+  if (a === 'toplu') ust = '<div class="durum-kart">' + IKON.don + '<div><b>Toplu tekrar: ' + (p.toplu.gelir <= simdi() ? 'şimdi' : zaman(p.toplu.gelir)) + '</b><small>Bütün satırlar tamam. Sayfa bir bütün olarak 5 kez sorulur.</small>' + noktalar(p.toplu.n) + '</div></div>';
+  else if (a === 'uzun') ust = '<div class="durum-kart uzun">' + IKON.takvim + '<div><b>Sıradaki tekrar: ' + (p.uzun.gun <= E.gunOf(simdi()) ? 'bugün' : gunAdi(p.uzun.gun)) + '</b><small>Hatırlarsan bir sonraki ' + E.UZUN[Math.min(E.UZUN.length - 1, p.uzun.k + 1)] + ' gün sonra.</small></div></div>';
+  else ust = '<p class="yonerge">' + (e ? e + '/' + p.satir + ' satır ezberlendi, ' + E.tamamSatir(p) + ' satır tamamlandı.' : 'Ezberlediğin satıra dokun. İlk soru 10 dakika sonra gelir.') + '</p>';
+  return '<div class="katman-ic"><div class="katman-bas"><button type="button" class="kare-btn" data-e="kapat" aria-label="Kapat">' + IKON.kapat + '</button><div><h2>' + no + '. sayfa</h2><p>' + E.cuz(no) + '. cüz</p></div>' +
+    '<button type="button" class="kare-btn" data-e="sayfa" data-d="' + (no - 1) + '" aria-label="Önceki sayfa"' + (no <= 1 ? ' disabled' : '') + '>' + IKON.geri + '</button><button type="button" class="kare-btn" data-e="sayfa" data-d="' + (no + 1) + '" aria-label="Sonraki sayfa"' + (no >= E.SAYFA ? ' disabled' : '') + '>' + IKON.ileri + '</button></div>' +
+    ust + '<div class="mushaf">' + satirlarHtml(p, 0, true) + '</div>' +
+    (a === 'satir' ? '<div class="kart satir-ayar"><span><b>Satır sayısı</b>Sure başlığı olan ya da kısa sayfada azalt.</span><button type="button" class="kare-btn" data-e="satir-sayi" data-d="-1" aria-label="Azalt">' + IKON.eksi + '</button><output>' + p.satir + '</output><button type="button" class="kare-btn" data-e="satir-sayi" data-d="1" aria-label="Artır"' + (p.satir >= E.SATIR ? ' disabled' : '') + '>' + IKON.arti + '</button></div>' : '') +
+    (durum.sayfalar[no] ? '<button type="button" class="btn tehlikeli genis" style="margin-top:14px" data-e="sifirla">Bu sayfayı baştan başlat</button>' : '') + '</div>';
+}
+
+/* ── soru ekranı ── */
+function soruHtml() {
+  const l = E.sorular(durum, simdi(), true), q = l[0];
+  if (!q) {
+    const s = E.siradaki(durum, simdi());
+    return '<div class="katman-ic soru"><div class="bitti"><div class="yuvarlak">' + IKON.tik + '</div><h2>Şimdilik bu kadar</h2><p>' + (oturum.sayi ? oturum.sayi + ' soru cevapladın' + (oturum.yanlis ? ', ' + oturum.yanlis + ' tanesi baştan başladı' : '') + '.' : 'Bekleyen soru yok.') +
+      (s ? '<br>Sıradaki: ' + s.no + '. sayfa, ' + zaman(s.gelir) + '.' : '') + '</p><button type="button" class="btn birincil genis" data-e="kapat">Tamam</button></div></div>';
+  }
+  oturum.soru = q;
+  const p = durum.sayfalar[q.no], tek = q.tur === 's';
+  return '<div class="katman-ic soru"><div class="katman-bas"><button type="button" class="kare-btn" data-e="kapat" aria-label="Kapat">' + IKON.kapat + '</button><div><p>' + l.length + ' soru var</p></div></div>' +
+    '<div class="soru-ad"><span>' + q.no + '. sayfa · ' + E.cuz(q.no) + '. cüz</span><b>' + (tek ? q.satir + '. satır' : 'Sayfanın tamamı') + '</b><span>' + (q.tur === 'u' ? 'Uzun tekrar' : (tek ? '' : 'Toplu tekrar ') + (q.n + 1) + '. soru / 5') + '</span></div>' +
+    '<div class="mushaf">' + satirlarHtml(p, tek ? q.satir : 'hepsi', false) + '</div>' +
+    '<div class="soru-alt"><p>Ezberden oku. Takılırsan Mushaf’tan bak.</p><div class="ikili"><button type="button" class="btn tehlikeli" data-e="cevap" data-d="0">Hatırlamadım</button><button type="button" class="btn yesil" data-e="cevap" data-d="1">Hatırladım</button></div></div></div>';
+}
+function katmanCiz() {
+  const k = $('#katman'), h = oturum ? soruHtml() : acikSayfa ? sayfaHtml(acikSayfa) : '';
+  k.hidden = !h; k.innerHTML = h;
+  document.body.classList.toggle('soruda', !!oturum);
+  document.body.classList.toggle('kilitli', !!h || !$('#perde').hidden);
+}
+
+/* ── takvim ── */
+function takvimHtml() {
+  const G = E.takvim(durum, takAy, simdi()), [y, a] = takAy.split('-').map(Number), bugun = E.gunOf(simdi());
+  const bos = (new Date(y, a - 1, 1).getDay() + 6) % 7, son = new Date(y, a, 0).getDate();
+  let h = '<div class="kart"><div class="ay-bas"><button type="button" class="kare-btn" data-e="ay" data-d="-1" aria-label="Önceki ay">' + IKON.geri + '</button><h2>' + AYLAR[a - 1] + ' ' + y + '</h2><button type="button" class="kare-btn" data-e="ay" data-d="1" aria-label="Sonraki ay">' + IKON.ileri + '</button></div><div class="takvim">' +
+    ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map(x => '<span>' + x + '</span>').join('') + '<span></span>'.repeat(bos);
+  for (let i = 1; i <= son; i++) {
+    const g = takAy + '-' + String(i).padStart(2, '0'), x = G[g] || { plan: [], yapilan: {} };
+    const pl = x.plan.filter(q => !q.tahmin).length, th = x.plan.length - pl, yp = Object.keys(x.yapilan).length;
+    h += '<button type="button" data-e="gun" data-d="' + g + '" class="' + (g === bugun ? 'bugun' : g < bugun ? 'gecti' : '') + '" aria-pressed="' + (g === takGun) + '">' + i + '<div>' + (yp ? '<small class="r-yap">' + yp + '</small>' : '') + (pl ? '<small class="r-plan">' + pl + '</small>' : '') + (th ? '<small class="r-tahmin">' + th + '</small>' : '') + '</div></button>';
+  }
+  h += '</div><div class="aciklama"><span><small class="r-yap"></small>Çalışılan sayfa</span><span><small class="r-plan"></small>Tekrar edilecek</span><span><small class="r-tahmin"></small>Hatırlarsan gelecek</span></div></div>';
+  if (takGun.startsWith(takAy)) {
+    const x = G[takGun] || { plan: [], yapilan: {} }, d = E.gunTarih(takGun), yp = Object.keys(x.yapilan);
+    h += '<section class="bolum"><div class="bolum-bas"><h2>' + d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + GUNLER[d.getDay()] + '</h2></div>';
+    const satir = (no, yazi) => '<button type="button" class="sira" data-e="sayfa" data-d="' + no + '">' + mini(E.sayfa(durum, no)) + '<span class="metin"><b>' + no + '. sayfa</b><small>' + yazi + '</small></span>' + IKON.ileri + '</button>';
+    h += x.plan.map(q => satir(q.no, q.tahmin ? 'Önceki tekrarları hatırlarsan bu gün gelir' : 'Tekrar edilecek')).join('');
+    h += yp.map(no => {
+      const r = x.yapilan[no], t = [];
+      if (r.e) t.push(r.e + ' satır ezberlendi');
+      const top = ['s', 't', 'u'].reduce((q, k) => r[k] ? [q[0] + r[k][0], q[1] + r[k][1]] : q, [0, 0]);
+      if (top[0]) t.push(top[0] + ' kez hatırlandı'); if (top[1]) t.push(top[1] + ' kez hatırlanmadı');
+      return satir(no, t.join(' · '));
+    }).join('');
+    if (!x.plan.length && !yp.length) h += '<p class="yonerge">Bu günde kayıt yok.</p>';
+    h += '</section>';
+  }
+  return h;
+}
+
+/* ── ayarlar ── */
+function ayarlarHtml() {
+  const y = durum.ayar, izin = kopru('bildirimIzni'), kesin = kopru('kesinVar');
+  return '<div class="bolum-bas"><h2>Bildirimler</h2></div><div class="kart ayar"><label><span><b>Soru vakti gelince haber ver</b><small>Yakın zamanda gelen satırlar tek bildirimde toplanır.</small></span><input type="checkbox" class="anahtar" data-ayar="bildirim"' + (y.bildirim ? ' checked' : '') + '></label>' +
+    '<label><span><b>Uzun tekrar saati</b><small>Günlük sayfa tekrarları bu saatte hatırlatılır.</small></span><input type="time" data-ayar="saat" value="' + y.saat + '"></label>' +
+    (izin === false ? '<div><span><b>Bildirim izni</b><small>Kapalı</small></span><button type="button" class="kucuk-btn" data-e="izin">İzin ver</button></div>' : '') +
+    (kesin === false ? '<div><span><b>Tam vaktinde gelsin</b><small>“Alarmlar ve hatırlatıcılar” izni kapalı</small></span><button type="button" class="kucuk-btn" data-e="kesin">Aç</button></div>' : '') + '</div>' +
+    '<section class="bolum"><div class="bolum-bas"><h2>Uyku saati</h2></div><div class="kart ayar"><label><span><b>Yatış</b></span><input type="time" data-ayar="uykuBas" value="' + y.uykuBas + '"></label><label><span><b>Kalkış</b><small>Uykuya denk gelen soru bu saati bekler.</small></span><input type="time" data-ayar="uykuSon" value="' + y.uykuSon + '"></label></div></section>' +
+    '<section class="bolum"><div class="bolum-bas"><h2>Nasıl çalışır?</h2></div><ol class="kart nasil"><li><b>Satırlar.</b> Ezberlediğin satır 10 dakika sonra sorulur. Hatırladıkça ara 2,5 katına çıkar: 25 dakika, 1 saat, 2,5 saat, 6,5 saat. 5 kez hatırlayınca satır tamamlanır.</li><li><b>Toplu tekrar.</b> Bütün satırlar tamamlanınca sayfa bir bütün olarak aynı aralarla 5 kez sorulur.</li><li><b>Uzun tekrar.</b> Sayfa ertesi gün gelir. Sonra Bilgi Odası gibi 3, 6, 16, 39, 98, 244 ve 610 gün arayla sürer.</li><li><b>Hatırlamadım.</b> Satırda o satır, sayfada toplu tekrar baştan başlar. Mushaf’tan bakıp düzelt.</li></ol></section>' +
+    '<section class="bolum"><div class="kart ayar"><button type="button" data-e="yenilikler"><span><b>Yenilikler</b><small>Sürüm ' + esc(kopru('surum') || YENILIKLER[0][0]) + '</small></span></button><div><span><b>SRA Atölye</b><small>Kayıtlar yalnızca bu telefonda durur. Uygulama internet kullanmaz.</small></span></div></div></section>';
+}
+
+/* ════════ Pencere ve tost ════════ */
+let onay = null, tostGeri = null, tostSaat = 0;
+function diyalog(html, tamam, f, sinif) {
+  onay = f || null;
+  $('#diyalog').innerHTML = html + '<div class="butonlar">' + (f ? '<button type="button" class="btn hafif" data-e="vazgec">Vazgeç</button>' : '') + '<button type="button" class="btn ' + (sinif || 'birincil') + '" data-e="onayla">' + tamam + '</button></div>';
+  $('#perde').hidden = false; document.body.classList.add('kilitli');
+}
+function diyalogKapat() { $('#perde').hidden = true; onay = null; katmanCiz(); }
+function tost(yazi, geri) {
+  clearTimeout(tostSaat); tostGeri = geri || null;
+  $('#tost').innerHTML = '<span>' + esc(yazi) + '</span>' + (geri ? '<button type="button" data-e="geri-al">Geri al</button>' : '');
+  $('#tost').hidden = false; tostSaat = setTimeout(() => { $('#tost').hidden = true; }, 5000);
+}
+const yenilikler = () => diyalog('<h3>Yenilikler</h3>' + YENILIKLER.map(([v, l]) => '<h4>' + v + '</h4><ul>' + l.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>').join(''), 'Tamam');
+
+/* ════════ Dokunuşlar ════════ */
+function sayfaAc(no) { if (no >= 1 && no <= E.SAYFA) { acikSayfa = no; oturum = null; cuz = E.cuz(no); ciz(); $('#katman').scrollTop = 0; } }
+const EYLEM = {
+  sekme(d) { sekme = d; ciz(); window.scrollTo(0, 0); },
+  cuz(d) { cuz = +d; ciz(); },
+  sayfa(d) { sayfaAc(+d); },
+  kapat() { if (oturum) oturum = null; else acikSayfa = 0; ciz(); },
+  basla() { oturum = { sayi: 0, yanlis: 0 }; acikSayfa = 0; ciz(); },
+  satir(d) {
+    const no = acikSayfa, k = +d, p = E.sayfa(durum, no), x = p.s[k];
+    if (E.asama(p) !== 'satir') { tost('Bu sayfanın bütün satırları tamamlandı.'); return; }
+    if (!x) {
+      yap(() => E.satirIsaretle(durum, no, k, simdi()), () => k + '. satır ezberlendi. Soru: ' + zaman(durum.sayfalar[no].s[k].gelir));
+      ciz();
+      if (durum.ayar.bildirim && !localStorage.getItem('hafizlik604.izin')) { localStorage.setItem('hafizlik604.izin', '1'); if (kopru('bildirimIzni') === false) kopru('izinIste'); }
+      return;
+    }
+    diyalog('<h3>' + no + '. sayfa, ' + k + '. satır</h3><p>' + (x.n >= 5 ? '5 kez hatırladın, tamamlandı.' : x.n + '/5 kez hatırladın. Sıradaki soru ' + (x.gelir <= simdi() ? 'şimdi' : zaman(x.gelir)) + '.') + '</p>', 'İşareti kaldır',
+      () => { yap(() => E.satirKaldir(durum, no, k, simdi()), () => k + '. satırın işareti kaldırıldı.'); ciz(); }, 'tehlikeli');
+  },
+  'satir-sayi'(d) {
+    const n = E.sayfa(durum, acikSayfa).satir + +d;
+    if (yap(() => E.satirSayisi(durum, acikSayfa, n, simdi())) === false) tost('Ezberlenmiş satır silinmez. Önce işaretini kaldır.');
+    ciz();
+  },
+  sifirla() {
+    const no = acikSayfa;
+    diyalog('<h3>' + no + '. sayfa baştan başlasın mı?</h3><p>Satırların işareti ve tekrar aşaması silinir. Takvimdeki geçmiş kayıtlar kalır.</p>', 'Baştan başlat', () => { yap(() => { delete durum.sayfalar[no]; }, () => no + '. sayfa sıfırlandı.'); ciz(); }, 'tehlikeli');
+  },
+  cevap(d) {
+    const q = oturum && oturum.soru; if (!q) return;
+    const ok = d === '1', o = oturum;
+    oturum.soru = null; o.sayi++; if (!ok) o.yanlis++;
+    const adi = q.no + '. sayfa' + (q.tur === 's' ? ', ' + q.satir + '. satır' : '');
+    yap(() => E.cevap(durum, q, ok, simdi()), r => r.olay === 'bas' ? 'Mushaf’tan bak. Yeniden soru: ' + zaman(r.gelir) : r.olay === 'satirTamam' ? adi + ' tamamlandı.' :
+      r.olay === 'toplu' ? 'Bütün satırlar tamam. Toplu tekrar: ' + zaman(r.gelir) : r.olay === 'uzun' ? adi + ': sıradaki tekrar ' + gunAdi(r.gun) : adi + ': sıradaki soru ' + zaman(r.gelir));
+    const eskiGeri = tostGeri; tostGeri = () => { o.sayi--; if (!ok) o.yanlis--; eskiGeri(); };
+    ciz(); $('#katman').scrollTop = 0;
+  },
+  ay(d) { const [y, a] = takAy.split('-').map(Number); takAy = E.gunYazi(new Date(y, a - 1 + +d, 1)).slice(0, 7); ciz(); },
+  gun(d) { takGun = d; ciz(); },
+  izin() { kopru('izinIste'); }, kesin() { kopru('kesinAyar'); }, yenilikler,
+  vazgec: diyalogKapat,
+  onayla() { const f = onay; diyalogKapat(); if (f) f(); },
+  'geri-al'() { const f = tostGeri; $('#tost').hidden = true; if (f) f(); },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-e]');
+  if (b && !b.disabled) EYLEM[b.dataset.e](b.dataset.d);
+  else if (e.target === $('#perde')) diyalogKapat();
+});
+document.addEventListener('submit', e => { e.preventDefault(); const n = +$('#git-no').value; if (Number.isInteger(n) && n >= 1 && n <= 604) sayfaAc(n); else tost('1 ile 604 arasında bir sayfa yaz.'); });
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.ayar; if (!k) return;
+  if (k === 'bildirim') durum.ayar.bildirim = e.target.checked; else if (E.dk(e.target.value) !== null) durum.ayar[k] = e.target.value;
+  kaydet(); ciz();
+});
+
+/* ════════ Telefonla ilişki ════════ */
+window.hafizlikGeri = () => {
+  if (!$('#perde').hidden) { diyalogKapat(); return true; }
+  if (oturum || acikSayfa) { EYLEM.kapat(); return true; }
+  if (sekme !== 'bugun') { EYLEM.sekme('bugun'); return true; }
+  return false;
+};
+window.hafizlikOnPlan = () => { bildir(); if (sekme !== 'ayarlar') ciz(); };
+window.hafizlikIzin = () => ciz();
+/** Bildirime dokunulunca sorular açılır. */
+window.hafizlikSoru = () => { diyalogKapat(); if (E.sorular(durum, simdi()).length) EYLEM.basla(); else { oturum = null; acikSayfa = 0; EYLEM.sekme('bugun'); } };
+/* Dakika geçtikçe saatler ve yeni gelen sorular güncellenir (cevaplanan soru ve yazılan sayı bozulmaz). */
+let sonGun = E.gunOf(simdi());
+setInterval(() => {
+  const g = E.gunOf(simdi()); if (g !== sonGun) { sonGun = g; bildir(); }
+  if ((oturum && oturum.soru) || !$('#perde').hidden || sekme === 'ayarlar' || (document.activeElement && document.activeElement.id === 'git-no')) return;
+  const y = $('#katman').scrollTop; ciz(); $('#katman').scrollTop = y;
+}, 15000);
+
+/** Yalnızca emülatör denemesi için (deneme paketi çağırır). */
+window.hafizlikDeneme = k => {
+  const [ad, d] = k.split(':'), n = simdi();
+  if (ad === 'ornek') {
+    durum = E.yeni();
+    durum.sayfalar[12] = { satir: 15, s: {}, toplu: null, uzun: null };
+    for (let i = 1; i <= 7; i++) durum.sayfalar[12].s[i] = { n: i < 3 ? 5 : 7 - i > 2 ? 2 : 0, gelir: i < 3 ? null : n + i * 20 * E.DK };
+    const dolu = o => { const s = {}; for (let i = 1; i <= 15; i++) s[i] = { n: 5, gelir: null }; return Object.assign({ satir: 15, s, toplu: null, uzun: null }, o); };
+    durum.sayfalar[11] = dolu({ toplu: { n: 2, gelir: n + 62 * E.DK } });
+    [[2, 0, 0], [3, 1, 2], [4, 1, 3], [5, 2, 6], [6, 3, 12], [7, 3, 15], [582, 0, 1]].forEach(([no, kk, g]) => { durum.sayfalar[no] = dolu({ uzun: { k: kk, gun: E.gunEkle(E.gunOf(n), g) } }); });
+    for (let i = 1; i < 9; i++) durum.gunluk[E.gunEkle(E.gunOf(n), -i)] = { [10 - i]: { e: 15, s: [40, i % 3] }, 2: { u: [1, 0] } };
+    localStorage.setItem('hafizlik604.izin', '1'); acikSayfa = 0; oturum = null; cuz = 1; kaydet();
+  } else if (ad === 'yakin') { durum = E.yeni(); E.satirIsaretle(durum, 12, 3, n); durum.sayfalar[12].s[3].gelir = n + +d * 1000; kaydet(); }
+  else if (ad === 'sekme') { acikSayfa = 0; oturum = null; sekme = d; }
+  else if (ad === 'sayfa') { oturum = null; acikSayfa = +d; }
+  else if (ad === 'soru') { window.hafizlikSoru(); return; }
+  else if (ad === 'bil') { EYLEM.cevap('1'); return; }
+  ciz();
+};
+
+ciz(); bildir();
+{ let g = null; try { g = localStorage.getItem(YENILIK_ANAHTARI); localStorage.setItem(YENILIK_ANAHTARI, YENILIKLER[0][0]); } catch (e) { /* depo yok */ } if (g && g !== YENILIKLER[0][0]) yenilikler(); }
+</script>
+</body>
+</html>

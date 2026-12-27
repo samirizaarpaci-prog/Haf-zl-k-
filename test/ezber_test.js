@@ -1,0 +1,83 @@
+// Ezber hesabının denemesi: node test/ezber_test.js
+process.env.TZ = 'Europe/Istanbul';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const E = require('../app/src/main/assets/ezber.js');
+const T = (g, s) => E.gunSaat(g, s), M = E.DK;
+let n = 0; const dene = (ad, f) => { f(); n++; console.log('✓ ' + ad); };
+const kur = () => E.yeni();
+function sonaKadar(d, soru, now, ok = 5) { let r; for (let i = 0; i < ok; i++) { const p = d.sayfalar[soru.no]; now = Math.max(now, soru.tur === 's' ? p.s[soru.satir].gelir : p.toplu.gelir); r = E.cevap(d, soru, true, now); } return [now, r]; }
+
+dene('aralar 10, 25, 62,5, 156, 391 dk', () => assert.deepEqual([0, 1, 2, 3, 4].map(i => Math.round(E.ara(i) * 10) / 10), [10, 25, 62.5, 156.3, 390.6]));
+dene('satır 10 dk sonra sorulur, 5 hatırlamada 10 sa 44 dk’da biter', () => {
+  const d = kur(), t = T('2026-12-28', '08:00');
+  assert(E.satirIsaretle(d, 12, 3, t)); assert(!E.satirIsaretle(d, 12, 3, t));
+  assert.equal(E.sorular(d, t + 9 * M).length, 0);
+  assert.deepEqual(E.sorular(d, t + 10 * M).map(x => [x.no, x.satir]), [[12, 3]]);
+  const [son, r] = sonaKadar(d, { no: 12, tur: 's', satir: 3 }, t);
+  assert.equal(r.olay, 'satirTamam'); assert.equal(Math.floor((son - t) / M), 644); assert.equal(E.kisalar(d).length, 0);
+});
+dene('hatırlamadım: satır baştan başlar, diğer satır etkilenmez', () => {
+  const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 5, 1, t); E.satirIsaretle(d, 5, 2, t);
+  for (const s of [1, 2]) E.cevap(d, { no: 5, tur: 's', satir: s }, true, t + 10 * M);
+  const r = E.cevap(d, { no: 5, tur: 's', satir: 1 }, false, t + 35 * M);
+  assert.equal(r.gelir, t + 45 * M); assert.equal(d.sayfalar[5].s[1].n, 0); assert.equal(d.sayfalar[5].s[2].n, 1);
+});
+dene('uyku saatine düşen soru sabahı bekler', () => {
+  const d = kur(); E.satirIsaretle(d, 1, 1, T('2026-12-28', '22:55'));
+  assert.equal(d.sayfalar[1].s[1].gelir, T('2026-12-29', '07:00'));
+  E.satirIsaretle(d, 1, 2, T('2026-12-29', '02:00')); assert.equal(d.sayfalar[1].s[2].gelir, T('2026-12-29', '07:00'));
+  d.ayar.uykuBas = '01:00'; d.ayar.uykuSon = '05:00'; E.satirIsaretle(d, 1, 3, T('2026-12-28', '22:55'));
+  assert.equal(d.sayfalar[1].s[3].gelir, T('2026-12-28', '23:05'));
+});
+let bitmis, bitisGun;
+dene('15 satır bitince toplu, 5 toplu sonrası ertesi gün', () => {
+  const d = kur(); d.ayar.uykuSon = d.ayar.uykuBas; const t = T('2026-12-28', '08:00'); let r, son;
+  for (let s = 1; s <= 15; s++) E.satirIsaretle(d, 20, s, t);
+  for (let s = 1; s <= 15; s++) { [son, r] = sonaKadar(d, { no: 20, tur: 's', satir: s }, t); assert.equal(r.olay, s < 15 ? 'satirTamam' : 'toplu'); }
+  assert.equal(r.gelir, son + 10 * M); assert.equal(E.asama(d.sayfalar[20]), 'toplu');
+  [son, r] = sonaKadar(d, { no: 20, tur: 't' }, son); assert.equal(r.olay, 'uzun');
+  bitisGun = E.gunOf(son); assert.equal(r.gun, E.gunEkle(bitisGun, 1)); bitmis = d;
+  assert.equal(E.sorular(d, T(bitisGun, '23:59')).length, 0); assert.equal(E.sorular(d, T(r.gun, '00:01')).length, 1);
+});
+dene('uzun aralar Bilgi Odası ile aynı: 1, 3, 6, 16, 39, 98, 244, 610, 610', () => {
+  const d = JSON.parse(JSON.stringify(bitmis)); let g = bitisGun; const a = [];
+  for (let i = 0; i < 9; i++) { const y = d.sayfalar[20].uzun.gun; a.push(E.gunFark(g, y)); g = y; E.cevap(d, { no: 20, tur: 'u' }, true, T(g, '10:00')); }
+  assert.deepEqual(a, [1, 3, 6, 16, 39, 98, 244, 610, 610]);
+});
+dene('toplu ve uzunda hatırlamadım: toplu döngü baştan, satırlar tamam kalır', () => {
+  const d = JSON.parse(JSON.stringify(bitmis)), t = T(d.sayfalar[20].uzun.gun, '10:00');
+  E.cevap(d, { no: 20, tur: 'u' }, false, t);
+  assert.equal(E.asama(d.sayfalar[20]), 'toplu'); assert.deepEqual(d.sayfalar[20].toplu, { n: 0, gelir: t + 10 * M });
+  E.cevap(d, { no: 20, tur: 't' }, true, t + 10 * M); E.cevap(d, { no: 20, tur: 't' }, false, t + 35 * M);
+  assert.equal(d.sayfalar[20].toplu.n, 0); assert.equal(E.tamamSatir(d.sayfalar[20]), 15);
+});
+dene('satır sayısı: işaretli satırın altına inmez, kısa sayfa topluya geçer', () => {
+  const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 1, 7, t);
+  assert(!E.satirSayisi(d, 1, 6, t)); assert(E.satirSayisi(d, 1, 7, t)); assert(!E.satirIsaretle(d, 1, 8, t));
+  for (let s = 1; s < 7; s++) E.satirIsaretle(d, 1, s, t);
+  for (let s = 1; s <= 7; s++) sonaKadar(d, { no: 1, tur: 's', satir: s }, t);
+  assert.equal(E.asama(d.sayfalar[1]), 'toplu');
+});
+dene('yakın sorular birleşir; bildirim yazısı', () => {
+  const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 12, 1, t); E.satirIsaretle(d, 12, 2, t + M); E.satirIsaretle(d, 12, 3, t + 5 * M);
+  const o = E.olaylar(d, t + 6 * M); assert.equal(o.length, 2);
+  assert.deepEqual(o[0], { ms: t + 10 * M, baslik: 'Tekrar vakti: 2 satır', metin: '12. sayfa: 1, 2. satır' });
+  assert.equal(o[1].baslik, 'Tekrar vakti: 3 satır'); assert.equal(E.sorular(d, t + 10 * M).length, 2); assert.equal(E.sorular(d, t + 9 * M).length, 0);
+});
+dene('uzun tekrar bildirimi seçilen saatte', () => {
+  const o = E.olaylar(bitmis, T(bitisGun, '23:00')); assert.equal(o[0].ms, T(E.gunEkle(bitisGun, 1), '09:00')); assert.equal(o[0].metin, '20. sayfa: sayfanın tamamı');
+});
+dene('takvim: günü ve tahminler; geciken bugüne', () => {
+  const g = bitmis.sayfalar[20].uzun.gun, ay = g.slice(0, 7);
+  const G = Object.assign({}, E.takvim(bitmis, '2026-12', T(bitisGun, '23:00')), E.takvim(bitmis, '2027-01', T(bitisGun, '23:00')));
+  assert.equal(G[g].plan[0].tahmin, false); assert.equal(G[E.gunEkle(g, 3)].plan[0].tahmin, true); assert(G[bitisGun].yapilan[20]);
+  const gec = E.gunEkle(g, 2); assert.equal(E.takvim(bitmis, gec.slice(0, 7), T(gec, '10:00'))[gec].plan[0].no, 20); assert(ay);
+});
+dene('604 sayfa, 30 cüz', () => { let s = 0; for (let c = 1; c <= 30; c++) for (const p of E.cuzSayfalari(c)) { assert.equal(E.cuz(p), c); s++; } assert.equal(s, 604); assert.equal(E.cuz(22), 2); assert.equal(E.cuz(582), 30); });
+dene('bozuk kayıt açılışı bozmaz', () => { assert.deepEqual(E.temizle('x'), E.yeni()); assert.deepEqual(E.temizle({ sayfalar: { 700: {}, 3: 1 }, ayar: { saat: '99:00' } }), E.yeni()); assert.deepEqual(E.temizle(JSON.parse(JSON.stringify(bitmis))), bitmis); });
+dene('sürüm adı uygulamada ve README’de aynı', () => {
+  const oku = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const v = /def surumAdi = '(.*?)'/.exec(oku('app/build.gradle'))[1];
+  assert(oku('app/src/main/assets/index.html').includes("YENILIKLER = [\n  ['" + v + "'")); assert(oku('README.md').includes('- **' + v + '**'));
+});
+console.log(n + ' deneme geçti');
