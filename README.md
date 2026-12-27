@@ -9,7 +9,9 @@
 3. **Uzun tekrar:** Ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları: 1, 3, 6, 16, 39, 98, 244, 610 gün (sonra 610 günde bir).
 
 - **Hatırlamadım:** satırda o satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
-- **Uyku saati** (varsayılan 23.00-07.00): bu saatlere düşen soru sabahı bekler.
+- **Uyku saati** (varsayılan 23.00-07.00): sorular bu saatlerde de kendi vaktinde gelir, bildirimi sessizdir.
+  Cevaplanmayan kısa sorular kalkışta sesli hatırlatılır.
+- **Cevaplanmayan soru** aşamasını koruyarak bekler; sıradaki ara cevap verildiği andan sayılır.
 - **Satır sayısı:** kısa ya da sure başlığı olan sayfalarda azaltılabilir.
 - **Takvim:** çalışılan, tekrar edilecek ve (hatırlanırsa) gelecek sayfalar gün gün.
 - **Bildirimler:** yakın sorular tek bildirimde toplanır; dokununca sorular açılır.
@@ -25,4 +27,5 @@
 
 ## Yenilikler
 
+- **1.1.0**: Uykuya denk gelen soru beklemez, vaktinde sessiz bildirimle gelir; cevaplanmazsa aşamasını koruyarak bekler ve kalkışta hatırlatılır.
 - **1.0.0**: İlk sürüm: satır satır ezber, toplu tekrar, Bilgi Odası aralıklarıyla uzun tekrar, takvim, bildirimler, uyku saati.

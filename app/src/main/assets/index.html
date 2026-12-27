@@ -223,6 +223,9 @@ const E = window.Ezber, A = window.HafizlikAndroid || null;
 const ANAHTAR = 'hafizlik604.durum.v1', YENILIK_ANAHTARI = 'hafizlik604.yenilik';
 /* En üstteki sürüm app/build.gradle içindeki surumAdi ile aynı olmalı. */
 const YENILIKLER = [
+  ['1.1.0', ['Uyku saatine denk gelen soru artık sabahı beklemez, kendi vaktinde gelir.',
+    'Cevaplamadığın soru kaldığı aşamada bekler, ilerlemen silinmez.',
+    'Uyku saatinde bildirim sessiz gelir. Cevaplamadıysan kalkış saatinde yeniden hatırlatılır.']],
   ['1.0.0', ['604 sayfalık Diyanet mushafında sayfa sayfa, satır satır ezber.',
     'Ezberlenen satır yeşile döner; 10 dakikadan başlayıp 2,5 katına çıkan aralarla 5 kez sorulur.',
     'Satırlar bitince sayfa toplu olarak 5 kez sorulur.',
@@ -438,8 +441,8 @@ function ayarlarHtml() {
     '<label><span><b>Uzun tekrar saati</b><small>Günlük sayfa tekrarları bu saatte hatırlatılır.</small></span><input type="time" data-ayar="saat" value="' + y.saat + '"></label>' +
     (izin === false ? '<div><span><b>Bildirim izni</b><small>Kapalı</small></span><button type="button" class="kucuk-btn" data-e="izin">İzin ver</button></div>' : '') +
     (kesin === false ? '<div><span><b>Tam vaktinde gelsin</b><small>“Alarmlar ve hatırlatıcılar” izni kapalı</small></span><button type="button" class="kucuk-btn" data-e="kesin">Aç</button></div>' : '') + '</div>' +
-    '<section class="bolum"><div class="bolum-bas"><h2>Uyku saati</h2></div><div class="kart ayar"><label><span><b>Yatış</b></span><input type="time" data-ayar="uykuBas" value="' + y.uykuBas + '"></label><label><span><b>Kalkış</b><small>Uykuya denk gelen soru bu saati bekler.</small></span><input type="time" data-ayar="uykuSon" value="' + y.uykuSon + '"></label></div></section>' +
-    '<section class="bolum"><div class="bolum-bas"><h2>Nasıl çalışır?</h2></div><ol class="kart nasil"><li><b>Satırlar.</b> Ezberlediğin satır 10 dakika sonra sorulur. Hatırladıkça ara 2,5 katına çıkar: 25 dakika, 1 saat, 2,5 saat, 6,5 saat. 5 kez hatırlayınca satır tamamlanır.</li><li><b>Toplu tekrar.</b> Bütün satırlar tamamlanınca sayfa bir bütün olarak aynı aralarla 5 kez sorulur.</li><li><b>Uzun tekrar.</b> Sayfa ertesi gün gelir. Sonra Bilgi Odası gibi 3, 6, 16, 39, 98, 244 ve 610 gün arayla sürer.</li><li><b>Hatırlamadım.</b> Satırda o satır, sayfada toplu tekrar baştan başlar. Mushaf’tan bakıp düzelt.</li></ol></section>' +
+    '<section class="bolum"><div class="bolum-bas"><h2>Uyku saati</h2></div><div class="kart ayar"><label><span><b>Yatış</b></span><input type="time" data-ayar="uykuBas" value="' + y.uykuBas + '"></label><label><span><b>Kalkış</b><small>Uykuda sorular sessiz gelir. Cevaplamadıkların bu saatte yeniden hatırlatılır.</small></span><input type="time" data-ayar="uykuSon" value="' + y.uykuSon + '"></label></div></section>' +
+    '<section class="bolum"><div class="bolum-bas"><h2>Nasıl çalışır?</h2></div><ol class="kart nasil"><li><b>Satırlar.</b> Ezberlediğin satır 10 dakika sonra sorulur. Hatırladıkça ara 2,5 katına çıkar: 25 dakika, 1 saat, 2,5 saat, 6,5 saat. 5 kez hatırlayınca satır tamamlanır.</li><li><b>Toplu tekrar.</b> Bütün satırlar tamamlanınca sayfa bir bütün olarak aynı aralarla 5 kez sorulur.</li><li><b>Uzun tekrar.</b> Sayfa ertesi gün gelir. Sonra Bilgi Odası gibi 3, 6, 16, 39, 98, 244 ve 610 gün arayla sürer.</li><li><b>Hatırlamadım.</b> Satırda o satır, sayfada toplu tekrar baştan başlar. Mushaf’tan bakıp düzelt.</li><li><b>Cevaplamazsan.</b> Soru kaldığı aşamada seni bekler. Sıradaki ara, cevap verdiğin andan sayılır.</li></ol></section>' +
     '<section class="bolum"><div class="kart ayar"><button type="button" data-e="yenilikler"><span><b>Yenilikler</b><small>Sürüm ' + esc(kopru('surum') || YENILIKLER[0][0]) + '</small></span></button><div><span><b>SRA Atölye</b><small>Kayıtlar yalnızca bu telefonda durur. Uygulama internet kullanmaz.</small></span></div></div></section>';
 }
 
@@ -548,6 +551,7 @@ window.hafizlikDeneme = k => {
     for (let i = 1; i < 9; i++) durum.gunluk[E.gunEkle(E.gunOf(n), -i)] = { [10 - i]: { e: 15, s: [40, i % 3] }, 2: { u: [1, 0] } };
     localStorage.setItem('hafizlik604.izin', '1'); acikSayfa = 0; oturum = null; cuz = 1; kaydet();
   } else if (ad === 'yakin') { durum = E.yeni(); E.satirIsaretle(durum, 12, 3, n); durum.sayfalar[12].s[3].gelir = n + +d * 1000; kaydet(); }
+  else if (ad === 'gece') { window.hafizlikDeneme('yakin:' + d); durum.ayar.uykuBas = E.saatYazi(n - 3600000); durum.ayar.uykuSon = E.saatYazi(n + 3600000); kaydet(); }
   else if (ad === 'sekme') { acikSayfa = 0; oturum = null; sekme = d; }
   else if (ad === 'sayfa') { oturum = null; acikSayfa = +d; }
   else if (ad === 'soru') { window.hafizlikSoru(); return; }

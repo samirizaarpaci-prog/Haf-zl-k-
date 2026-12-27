@@ -42,6 +42,9 @@ adb logcat -d -s HafizlikSayfa:V | grep -q "Soru ekranı: 3. satır"; kontrol "B
 ac bil 3; resim 09-cevap
 bildirimler | grep -q tekrar_vakti; [ $? -ne 0 ]; kontrol "Cevaplayınca bildirim kalktı" $?
 adb shell dumpsys alarm | grep -q "$P.TEKRAR"; kontrol "Sıradaki soru kuruldu" $?
+# Uyku saatinde: soru yine vaktinde gelir, bildirimi sessizdir
+ac gece:20 2; adb shell input keyevent KEYCODE_HOME; sleep 30
+bildirimler > ekran/gece.txt; grep -q "tekrar_vakti_sessiz" ekran/gece.txt && grep -q "12. sayfa: 3. sat" ekran/gece.txt; kontrol "Uyku saatinde vaktinde ve sessiz bildirim" $?
 adb logcat -d -b crash | grep -A30 "$P" > ekran/cokme.txt; [ ! -s ekran/cokme.txt ]; kontrol "Çökme yok" $?
 adb logcat -d -s HafizlikSayfa:V HafizlikBildirim:V > ekran/sayfa-log.txt; ! grep -qE "ERROR:|Uncaught" ekran/sayfa-log.txt; kontrol "Sayfa hatası yok" $?
 yaz "Sonuç: $([ $hata -eq 0 ] && echo GEÇTİ || echo BAŞARISIZ)"; exit $hata

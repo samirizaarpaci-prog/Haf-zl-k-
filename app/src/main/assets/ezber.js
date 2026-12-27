@@ -6,7 +6,8 @@
    2) Toplu: bütün satırlar tamamlanınca sayfa bütün olarak aynı aralarla 5 kez sorulur.
    3) Uzun: ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları (1, 3, 6, 16, 39, 98, 244, 610 gün). Son aradan sonra 610 günde bir.
    "Hatırlamadım": satırda satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
-   Uyku saatine düşen soru uykunun bittiği ana kayar.
+   Soru her saatte kendi vaktinde gelir, uyku saatinde de. Cevaplanmayan soru aşamasını koruyarak bekler; sıradaki ara
+   cevap verildiği andan sayılır. Uyku saatinde bildirim sessizdir, kalkışta bekleyenler bir kez daha hatırlatılır.
 
    durum.sayfalar[no] = { satir: 15, s: { "1": { n, gelir } }, toplu: null | { n, gelir }, uzun: null | { k, gun } }
    durum.gunluk["YYYY-AA-GG"][no] = { e: ezberlenen satır, s: [hatırlanan, hatırlanmayan], t: [..], u: [..] } */
@@ -26,6 +27,7 @@
   function dk(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s == null ? '' : s)); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; }
   const saatYazi = ms => { const d = new Date(ms); return iki(d.getHours()) + ':' + iki(d.getMinutes()); };
   function gunSaat(g, saat) { const d = gunTarih(g), m = dk(saat); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d.getTime(); }
+  /** ms uyku saatindeyse kalkış anı, değilse ms. */
   function uykudan(ms, ayar) {
     const a = dk(ayar.uykuBas), b = dk(ayar.uykuSon);
     if (a === null || b === null || a === b) return ms;
@@ -62,7 +64,7 @@
   const ezberli = p => Object.keys(p.s).length;
   const tamamSatir = p => Object.keys(p.s).filter(k => p.s[k].n >= KEZ).length;
   const ara = n => ILK * Math.pow(CARPAN, n); // dakika
-  const sonra = (d, now, n) => uykudan(now + Math.round(ara(n) * DK), d.ayar);
+  const sonra = (d, now, n) => now + Math.round(ara(n) * DK);
 
   function yaz(d, now, no, tur, ok) {
     const g = gunOf(now), G = d.gunluk[g] = d.gunluk[g] || {}, x = G[no] = G[no] || {};
@@ -160,16 +162,20 @@
       return no + '. sayfa: ' + (s.length ? s.join(', ') + '. satır' : 'sayfanın tamamı');
     }).join(' · ');
   }
-  /** Telefona kurulacak bildirimler: [{ ms, baslik, metin }]. Aynı anda gelenler birleşir. */
+  /** Telefona kurulacak bildirimler: [{ ms, sessiz, baslik, metin }]. Aynı anda gelenler birleşir. */
   function olaylar(d, now) {
     const k = kisalar(d), ms = [];
     for (const x of k) if (x.gelir > now && (!ms.length || x.gelir - pay(x) > ms[ms.length - 1])) ms.push(x.gelir);
-    const b = gunOf(now);
-    for (let i = 0; i < 30; i++) { const g = gunEkle(b, i), t = gunSaat(g, d.ayar.saat); if (t > now && uzunlar(d, g).length) ms.push(t); }
+    // Uykuda gelen ya da uykuda bekleyen soru kalkışta (cevaplanmadıysa) sesli hatırlatılır
+    const kalkis = new Set();
+    for (const x of k) { const t = Math.max(x.gelir, now), u = uykudan(t, d.ayar); if (u > t) kalkis.add(u); }
+    ms.push(...kalkis);
+    const b = gunOf(now), saatler = new Set();
+    for (let i = 0; i < 30; i++) { const g = gunEkle(b, i), t = gunSaat(g, d.ayar.saat); if (t > now && uzunlar(d, g).length) { ms.push(t); saatler.add(t); } }
     return Array.from(new Set(ms)).sort((a, b2) => a - b2).slice(0, 80).map(t => {
       const l = k.filter(x => x.gelir - pay(x) <= t).concat(uzunlar(d, gunOf(t)));
       const s = l.filter(x => x.tur === 's').length, p = l.length - s;
-      return { ms: t, baslik: 'Tekrar vakti: ' + [s && s + ' satır', p && p + ' sayfa'].filter(Boolean).join(', '), metin: ozetYazi(l) };
+      return { ms: t, sessiz: !saatler.has(t) && uykudan(t, d.ayar) !== t, baslik: 'Tekrar vakti: ' + [s && s + ' satır', p && p + ' sayfa'].filter(Boolean).join(', '), metin: ozetYazi(l) };
     });
   }
 

@@ -7,7 +7,7 @@ KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src
 CIKTI = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hafizlik-ekran'
 os.makedirs(CIKTI, exist_ok=True)
 KOPRU = """window.__b=[];window.__izin=false;window.HafizlikAndroid={bildirimler(j){window.__b.push(JSON.parse(j))},bildirimIzni(){return window.__izin},
-izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.0.0'}};"""
+izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.1.0'}};"""
 
 class Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

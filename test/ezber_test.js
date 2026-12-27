@@ -22,12 +22,20 @@ dene('hatırlamadım: satır baştan başlar, diğer satır etkilenmez', () => {
   const r = E.cevap(d, { no: 5, tur: 's', satir: 1 }, false, t + 35 * M);
   assert.equal(r.gelir, t + 45 * M); assert.equal(d.sayfalar[5].s[1].n, 0); assert.equal(d.sayfalar[5].s[2].n, 1);
 });
-dene('uyku saatine düşen soru sabahı bekler', () => {
-  const d = kur(); E.satirIsaretle(d, 1, 1, T('2026-12-28', '22:55'));
-  assert.equal(d.sayfalar[1].s[1].gelir, T('2026-12-29', '07:00'));
-  E.satirIsaretle(d, 1, 2, T('2026-12-29', '02:00')); assert.equal(d.sayfalar[1].s[2].gelir, T('2026-12-29', '07:00'));
-  d.ayar.uykuBas = '01:00'; d.ayar.uykuSon = '05:00'; E.satirIsaretle(d, 1, 3, T('2026-12-28', '22:55'));
-  assert.equal(d.sayfalar[1].s[3].gelir, T('2026-12-28', '23:05'));
+dene('uykuya denk gelen soru beklemez; cevaplanmazsa aşamasını korur', () => {
+  const d = kur(), t = T('2026-12-28', '22:55'); E.satirIsaretle(d, 1, 1, t);
+  assert.equal(d.sayfalar[1].s[1].gelir, t + 10 * M); assert.equal(E.sorular(d, t + 10 * M).length, 1);
+  E.cevap(d, { no: 1, tur: 's', satir: 1 }, true, t + 10 * M); // sıradaki 23:30
+  const once = JSON.stringify(d.sayfalar), sabah = T('2026-12-29', '08:00');
+  assert.equal(E.sorular(d, sabah).length, 1); assert.equal(E.sorular(d, sabah)[0].n, 1); assert.equal(JSON.stringify(d.sayfalar), once);
+  assert.equal(E.cevap(d, { no: 1, tur: 's', satir: 1 }, true, sabah).gelir, sabah + 62.5 * M);
+});
+dene('uykuda bildirim sessiz, cevaplanmazsa kalkışta sesli', () => {
+  const d = kur(), t = T('2026-12-28', '22:55'), kalk = T('2026-12-29', '07:00'); E.satirIsaretle(d, 1, 1, t);
+  assert.deepEqual(E.olaylar(d, t).map(o => [o.ms, o.sessiz]), [[t + 10 * M, true], [kalk, false]]);
+  assert.deepEqual(E.olaylar(d, T('2026-12-29', '02:00')).map(o => [o.ms, o.sessiz]), [[kalk, false]]); // gece açılıp cevaplanmadan kapatıldı
+  assert.equal(E.olaylar(d, T('2026-12-29', '10:00')).length, 0);
+  const g = kur(); E.satirIsaretle(g, 1, 1, T('2026-12-28', '12:00')); assert.deepEqual(E.olaylar(g, T('2026-12-28', '12:00')).map(o => o.sessiz), [false]);
 });
 let bitmis, bitisGun;
 dene('15 satır bitince toplu, 5 toplu sonrası ertesi gün', () => {
@@ -61,7 +69,7 @@ dene('satır sayısı: işaretli satırın altına inmez, kısa sayfa topluya ge
 dene('yakın sorular birleşir; bildirim yazısı', () => {
   const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 12, 1, t); E.satirIsaretle(d, 12, 2, t + M); E.satirIsaretle(d, 12, 3, t + 5 * M);
   const o = E.olaylar(d, t + 6 * M); assert.equal(o.length, 2);
-  assert.deepEqual(o[0], { ms: t + 10 * M, baslik: 'Tekrar vakti: 2 satır', metin: '12. sayfa: 1, 2. satır' });
+  assert.deepEqual(o[0], { ms: t + 10 * M, sessiz: false, baslik: 'Tekrar vakti: 2 satır', metin: '12. sayfa: 1, 2. satır' });
   assert.equal(o[1].baslik, 'Tekrar vakti: 3 satır'); assert.equal(E.sorular(d, t + 10 * M).length, 2); assert.equal(E.sorular(d, t + 9 * M).length, 0);
 });
 dene('uzun tekrar bildirimi seçilen saatte', () => {
