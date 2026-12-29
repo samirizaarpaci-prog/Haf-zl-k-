@@ -1,0 +1,2 @@
+--------- beginning of main
+12-29 20:15:50.397  3355  3355 I HafizlikSayfa: LOG: Soru ekranı: 3. satır (637)
