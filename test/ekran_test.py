@@ -7,7 +7,7 @@ KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src
 CIKTI = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hafizlik-ekran'
 os.makedirs(CIKTI, exist_ok=True)
 KOPRU = """window.__b=[];window.__izin=false;window.HafizlikAndroid={bildirimler(j){window.__b.push(JSON.parse(j))},bildirimIzni(){return window.__izin},
-izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.2.0'}};"""
+izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.3.0'}};"""
 
 class Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -46,18 +46,23 @@ with sync_playwright() as pw:
     assert 'e' in satir(1).get_attribute('class').split() and '08:10' in m('#tost')
     assert s.evaluate("getComputedStyle(document.querySelector('.satir.e u')).backgroundColor") != 'rgba(0, 0, 0, 0)'
     s.click('text=Geri al'); assert durum()['sayfalar'] == {}
-    for k in range(1, 16): satir(k).click()
+    for k in range(1, 15): satir(k).click()
     resim('yesil-sayfa'); tasma()
     satir(4).click(); s.click('text=İşareti kaldır'); assert '4' not in durum()['sayfalar']['12']['s']; satir(4).click()
-    b = s.evaluate('window.__b.at(-1)'); assert b['acik'] and b['bekleyen'] == 0 and b['olaylar'][0]['baslik'] == 'Tekrar vakti: 15 satır', b
+    b = s.evaluate('window.__b.at(-1)'); assert b['acik'] and b['bekleyen'] == 0 and b['olaylar'][0]['baslik'] == 'Tekrar vakti: 14 satır', b
     s.click('[data-e=kapat]'); s.click('.menu [data-d=bugun]'); assert '08:10' in m('.kapak'); resim('bugun-bekliyor')
-    ileri(11); assert '15' in m('.kapak'); resim('bugun-soru-var')
+    ileri(11); assert '14' in m('.kapak'); resim('bugun-soru-var')
     s.click('text=Tekrara başla'); assert '1. satır' in m('.soru-ad'); resim('soru'); tasma()
     s.click('text="Hatırlamadım"'); assert 'Mushaf' in m('#tost') and durum()['sayfalar']['12']['s']['1']['n'] == 0
     s.click('text=Geri al'); assert '1. satır' in m('.soru-ad')
     s.click('text="Hatırlamadım"')
-    for _ in range(14): s.click('text="Hatırladım"')
+    for _ in range(13): s.click('text="Hatırladım"')
     assert 'Şimdilik' in m('.bitti'); resim('bitti'); s.click('text="Tamam"')
+    # son satır: satır soruları anında biter
+    s.evaluate("window.hafizlikDeneme('sayfa:12')"); satir(15).click(); assert 'Sayfa tekrarı' in m('#tost') and 'Toplu tekrar' in m('.durum-kart')
+    p = durum()['sayfalar']['12']; assert p['toplu']['n'] == 0 and all(x['gelir'] is None for x in p['s'].values()); resim('son-satir')
+    assert [o['baslik'] for o in s.evaluate('window.__b.at(-1).olaylar')] == ['Tekrar vakti: 1 sayfa']
+    s.click('text=Geri al'); assert durum()['sayfalar']['12']['toplu'] is None; satir(15).click(); s.click('[data-e=kapat]')
     # hepsi tamamlanana, sonra toplu bitene kadar saati ilerlet
     toplu_goruldu = False
     for _ in range(400):

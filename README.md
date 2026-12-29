@@ -5,7 +5,8 @@
 
 1. **Satırlar:** Sayfa seçilir, 15 satır olarak görünür. Ezberlenen satıra dokununca yeşille dolar ve 10 dakika sonra sorulur.
    Her "Hatırladım"da ara 2,5 katına çıkar (10 dk, 25 dk, 63 dk, 156 dk, 391 dk). 5 kez hatırlanınca satır tamamlanır.
-2. **Toplu tekrar:** Bütün satırlar tamamlanınca sayfa bütün olarak aynı aralarla 5 kez sorulur.
+2. **Toplu tekrar:** Son satır da işaretlendiği anda satır soruları biter; sayfa 10 dakika sonra bütün olarak sorulmaya başlar,
+   aynı aralarla 5 kez.
 3. **Uzun tekrar:** Ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları: 1, 3, 6, 16, 39, 98, 244, 610 gün (sonra 610 günde bir).
 
 - **Hatırlamadım:** satırda o satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
@@ -30,6 +31,7 @@
 
 ## Yenilikler
 
+- **1.3.0**: Son satır ezberlendiği anda satır soruları biter, sayfa tekrarı başlar.
 - **1.2.0**: Üst üste iki kez hatırlanmayan satır ve sayfa için güçlendirme düzeni.
 - **1.1.0**: Uykuya denk gelen soru beklemez, vaktinde sessiz bildirimle gelir; cevaplanmazsa aşamasını koruyarak bekler ve kalkışta hatırlatılır.
 - **1.0.0**: İlk sürüm: satır satır ezber, toplu tekrar, Bilgi Odası aralıklarıyla uzun tekrar, takvim, bildirimler, uyku saati.

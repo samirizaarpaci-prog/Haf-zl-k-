@@ -38,11 +38,12 @@ dene('uykuda bildirim sessiz, cevaplanmazsa kalkışta sesli', () => {
   const g = kur(); E.satirIsaretle(g, 1, 1, T('2026-12-28', '12:00')); assert.deepEqual(E.olaylar(g, T('2026-12-28', '12:00')).map(o => o.sessiz), [false]);
 });
 let bitmis, bitisGun;
-dene('15 satır bitince toplu, 5 toplu sonrası ertesi gün', () => {
+dene('son satır işaretlenince satır soruları anında biter, toplu başlar; 5 toplu sonrası ertesi gün', () => {
   const d = kur(); d.ayar.uykuSon = d.ayar.uykuBas; const t = T('2026-12-28', '08:00'); let r, son;
-  for (let s = 1; s <= 15; s++) E.satirIsaretle(d, 20, s, t);
-  for (let s = 1; s <= 15; s++) { [son, r] = sonaKadar(d, { no: 20, tur: 's', satir: s }, t); assert.equal(r.olay, s < 15 ? 'satirTamam' : 'toplu'); }
-  assert.equal(r.gelir, son + 10 * M); assert.equal(E.asama(d.sayfalar[20]), 'toplu');
+  for (let s = 1; s <= 14; s++) E.satirIsaretle(d, 20, s, t);
+  E.cevap(d, { no: 20, tur: 's', satir: 1 }, true, t + 10 * M); for (let i = 1; i <= 2; i++) E.cevap(d, { no: 20, tur: 's', satir: 2 }, false, t + i * 10 * M); // 2. satır güçlendirmede
+  assert.equal(E.kisalar(d).length, 14); son = t + 30 * M; E.satirIsaretle(d, 20, 15, son);
+  assert.deepEqual(E.kisalar(d).map(x => [x.tur, x.gelir]), [['t', son + 10 * M]]); assert.equal(E.tamamSatir(d.sayfalar[20]), 15);
   [son, r] = sonaKadar(d, { no: 20, tur: 't' }, son); assert.equal(r.olay, 'uzun');
   bitisGun = E.gunOf(son); assert.equal(r.gun, E.gunEkle(bitisGun, 1)); bitmis = d;
   assert.equal(E.sorular(d, T(bitisGun, '23:59')).length, 0); assert.equal(E.sorular(d, T(r.gun, '00:01')).length, 1);
@@ -87,8 +88,12 @@ dene('satır sayısı: işaretli satırın altına inmez, kısa sayfa topluya ge
   const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 1, 7, t);
   assert(!E.satirSayisi(d, 1, 6, t)); assert(E.satirSayisi(d, 1, 7, t)); assert(!E.satirIsaretle(d, 1, 8, t));
   for (let s = 1; s < 7; s++) E.satirIsaretle(d, 1, s, t);
-  for (let s = 1; s <= 7; s++) sonaKadar(d, { no: 1, tur: 's', satir: s }, t);
+  assert.equal(E.gecir(d, t), 0);
   assert.equal(E.asama(d.sayfalar[1]), 'toplu');
+});
+dene('eski kayıt: satırları dolu sayfa topluya geçer', () => {
+  const d = kur(), t = T('2026-12-28', '08:00'); for (let s = 1; s <= 14; s++) E.satirIsaretle(d, 3, s, t); assert.equal(E.gecir(d, t), 0);
+  d.sayfalar[3].s[15] = { n: 2, gelir: t }; assert.equal(E.gecir(d, t), 1); assert.equal(d.sayfalar[3].toplu.gelir, t + 10 * M);
 });
 dene('yakın sorular birleşir; bildirim yazısı', () => {
   const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 12, 1, t); E.satirIsaretle(d, 12, 2, t + M); E.satirIsaretle(d, 12, 3, t + 5 * M);

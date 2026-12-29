@@ -3,7 +3,7 @@
    Bir sayfanın yolu:
    1) Satırlar: ezberlenen satır işaretlenir. 10 dk sonra sorulur, her "Hatırladım"da ara 2,5 katına çıkar
       (10 dk, 25 dk, 63 dk, 156 dk, 391 dk). 5 kez hatırlanınca satır tamamdır.
-   2) Toplu: bütün satırlar tamamlanınca sayfa bütün olarak aynı aralarla 5 kez sorulur.
+   2) Toplu: son satır da ezberlenip işaretlendiği anda satır soruları biter; sayfa 10 dk sonra bütün olarak sorulur, aynı aralarla 5 kez sorulur.
    3) Uzun: ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları (1, 3, 6, 16, 39, 98, 244, 610 gün). Son aradan sonra 610 günde bir.
    Zorlanılan: üst üste 2 kez hatırlanmayan satır güçlendirmeye girer (3 dk ilk kelimeye bakarak, 6 dk bakmadan; yanlışta
    yine 3 dk), ikisi de bilinince 10 dakikalık döngüsü baştan başlar. Üst üste 2 kez hatırlanmayan sayfada takılınan satırlar
@@ -106,6 +106,7 @@
     if (asama(p) !== 'satir' || p.s[satir] || satir < 1 || satir > p.satir) return false;
     p.s[satir] = { n: 0, gelir: sonra(d, now, 0) };
     yaz(d, now, no, 'e', 1);
+    topluyaGec(d, p, now);
     return true;
   }
   function satirKaldir(d, no, satir, now) {
@@ -125,8 +126,11 @@
     if (!ezberli(p) && n === SATIR) delete d.sayfalar[no];
     return true;
   }
+  /** Eski sürümde bütün satırları işaretlenmiş ama satır aşamasında kalmış sayfaları topluya geçirir. */
+  const gecir = (d, now) => Object.values(d.sayfalar).filter(p => topluyaGec(d, p, now)).length;
   function topluyaGec(d, p, now) {
-    if (p.toplu || p.uzun || tamamSatir(p) < p.satir) return false;
+    if (p.toplu || p.uzun || ezberli(p) < p.satir) return false;
+    for (const k of Object.keys(p.s)) p.s[k] = { n: KEZ, gelir: null }; // satır soruları biter
     p.toplu = { n: 0, gelir: sonra(d, now, 0) };
     return true;
   }
@@ -156,7 +160,7 @@
       x.n++;
       if (x.n < KEZ) { x.gelir = sonra(d, now, x.n); return { olay: 'devam', gelir: x.gelir }; }
       x.gelir = null;
-      return topluyaGec(d, p, now) ? { olay: 'toplu', gelir: p.toplu.gelir } : { olay: 'satirTamam' };
+      return { olay: 'satirTamam' };
     }
     if (!ok) {
       p.uzun = null; p.toplu = { n: 0, gelir: sonra(d, now, 0) }; p.y = (p.y || 0) + 1;
@@ -251,6 +255,6 @@
   }
 
   const API = { DK, SAYFA, SATIR, KEZ, UZUN, gunOf, gunYazi, gunTarih, gunEkle, gunFark, dk, saatYazi, gunSaat, uykudan, cuz, cuzSayfalari, yeni, temizle, sayfa, asama,
-    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, cevap, gucSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
+    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, gecir, cevap, gucSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else kok.Ezber = API;
 })(this);
