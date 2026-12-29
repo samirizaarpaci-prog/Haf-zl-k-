@@ -5,9 +5,11 @@
       (10 dk, 25 dk, 63 dk, 156 dk, 391 dk). 5 kez hatırlanınca satır tamamdır.
    2) Toplu: son satır da ezberlenip işaretlendiği anda satır soruları biter; sayfa 10 dk sonra bütün olarak sorulur, aynı aralarla 5 kez sorulur.
    3) Uzun: ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları (1, 3, 6, 16, 39, 98, 244, 610 gün). Son aradan sonra 610 günde bir.
+   Hata adresi: sayfa tekrarında hata yapılan satırlar gösterilir; 5, 10 ve 20 dk sonra sorulur (yanlışta yine 5 dk), sonra ayrıca
+   sorulmaz. Bu sırada sayfa tekrarı ertelenir, aşaması korunur; satırlar bitince ertelenen sayfa sorusu gelir.
    Zorlanılan: üst üste 2 kez hatırlanmayan satır güçlendirmeye girer (3 dk ilk kelimeye bakarak, 6 dk bakmadan; yanlışta
    yine 3 dk), ikisi de bilinince 10 dakikalık döngüsü baştan başlar. Üst üste 2 kez hatırlanmayan sayfada takılınan satırlar
-   seçilir, güçlendirilir, sonra toplu döngü 10 dakikadan başlar; o sayfanın uzun araları 1, 2, 4, 8, 16 gün olur ve üst üste
+   seçilir (5, 10, 20 dk), sonra toplu döngü 10 dakikadan başlar; o sayfanın uzun araları 1, 2, 4, 8, 16 gün olur ve üst üste
    5 kez hatırlanınca normal aralara (39 gün) döner.
    "Hatırlamadım": satırda satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
    Soru her saatte kendi vaktinde gelir, uyku saatinde de. Cevaplanmayan soru aşamasını koruyarak bekler; sıradaki ara
@@ -19,7 +21,7 @@
 (function (kok) {
   'use strict';
   const DK = 60000, SAYFA = 604, SATIR = 15, ILK = 10, CARPAN = 2.5, KEZ = 5;
-  const UZUN = [1, 3, 6, 16, 39, 98, 244, 610], ZOR_KEZ = 5, GUC = [3, 6], YANLIS = 2;
+  const UZUN = [1, 3, 6, 16, 39, 98, 244, 610], ZOR_KEZ = 5, GUC = [3, 6], HATA = [5, 10, 20], YANLIS = 2;
   const VARSAYILAN_AYAR = { bildirim: true, uykuBas: '23:00', uykuSon: '07:00', saat: '09:00' };
 
   /* ── gün ve saat ── */
@@ -59,7 +61,7 @@
       const p = d.sayfalar[no]; if (!(+no >= 1 && +no <= SAYFA) || !obje(p) || !obje(p.s)) continue;
       o.sayfalar[no] = { satir: p.satir >= 1 && p.satir <= SATIR ? p.satir : SATIR, s: p.s, toplu: p.toplu || null, uzun: p.uzun || null };
       if (p.y) o.sayfalar[no].y = p.y; if (p.zor) o.sayfalar[no].zor = true;
-      if (p.toplu && obje(p.guc) && Object.keys(p.guc).length) o.sayfalar[no].guc = p.guc;
+      if ((p.toplu || p.uzun) && obje(p.guc) && Object.keys(p.guc).length) o.sayfalar[no].guc = p.guc;
     }
     if (obje(d.gunluk)) o.gunluk = d.gunluk;
     return o;
@@ -80,16 +82,17 @@
     const y = UZUN.findIndex(g => g >= Math.pow(2, k)); return { k: y, gun: UZUN[y], zor: false };
   }
   /** Güçlendirme cevabı. true: iki adım da bilindi. */
-  function gucCevap(x, ok, now) {
+  function gucCevap(x, ok, now, L) {
     x.g = ok ? x.g + 1 : 0;
-    if (x.g >= GUC.length) return true;
-    x.gelir = now + GUC[x.g] * DK; return false;
+    if (x.g >= L.length) return true;
+    x.gelir = now + L[x.g] * DK; return false;
   }
-  /** Zorlanılan sayfada takılınan satırları güçlendirmeye alır; toplu tekrar onlar bitince başlar. */
-  function gucSec(d, no, satirlar, now) {
-    const p = d.sayfalar[no]; if (!p || !p.toplu || !satirlar.length) return false;
-    p.guc = {}; for (const k of satirlar) p.guc[k] = { g: 0, gelir: now + GUC[0] * DK };
-    p.toplu = { n: 0, gelir: null };
+  /** Sayfada hata yapılan satırları ayrı tekrara alır; sayfa tekrarı onlar bitene kadar ertelenir.
+      bas: sayfa zaten hatırlanmamıştı, satırlar bitince toplu döngü 10 dakikadan başlar. */
+  function hataSec(d, no, satirlar, now, bas) {
+    const p = d.sayfalar[no]; if (!p || !(p.toplu || p.uzun) || p.guc || !satirlar.length) return false;
+    p.guc = {}; for (const k of satirlar) { p.guc[k] = { g: 0, gelir: now + HATA[0] * DK }; if (!bas) yaz(d, now, no, 's', false); }
+    if (p.toplu) p.toplu = bas ? { n: 0, gelir: null, bas: true } : { n: p.toplu.n, gelir: null };
     return true;
   }
   const secilebilir = p => !!p.toplu && !p.guc && p.toplu.n === 0 && (p.y || 0) >= YANLIS;
@@ -135,7 +138,7 @@
     return true;
   }
 
-  /** Cevap. soru: { no, tur: 's'|'t'|'u', satir? }. Sonuç: { olay: 'devam'|'bas'|'satirTamam'|'toplu'|'uzun'|'guc'|'gucDevam'|'gucBitti'|'zorSayfa', gelir?, gun? } */
+  /** Cevap. soru: { no, tur: 's'|'t'|'u', satir? }. Sonuç: { olay: 'devam'|'bas'|'satirTamam'|'toplu'|'uzun'|'guc'|'gucDevam'|'gucBitti'|'sayfaDevam'|'zorSayfa', gelir?, gun? } */
   function cevap(d, soru, ok, now) {
     const p = d.sayfalar[soru.no]; if (!p) return null;
     const bugun = gunOf(now);
@@ -143,17 +146,19 @@
     if (soru.tur === 's') {
       if (p.guc) { // sayfanın takılınan satırı
         const y = p.guc[soru.satir];
-        if (!gucCevap(y, ok, now)) return { olay: ok ? 'gucDevam' : 'guc', gelir: y.gelir };
+        if (!gucCevap(y, ok, now, HATA)) return { olay: ok ? 'gucDevam' : 'guc', gelir: y.gelir };
         delete p.guc[soru.satir];
         if (Object.keys(p.guc).length) return { olay: 'gucBitti' };
-        delete p.guc; p.toplu = { n: 0, gelir: sonra(d, now, 0) };
-        return { olay: 'toplu', gelir: p.toplu.gelir };
+        delete p.guc;
+        if (p.toplu && p.toplu.bas) { p.toplu = { n: 0, gelir: sonra(d, now, 0) }; return { olay: 'toplu', gelir: p.toplu.gelir }; }
+        if (p.toplu) p.toplu.gelir = now;
+        return { olay: 'sayfaDevam' };
       }
       const x = p.s[soru.satir];
       if (ok) delete x.y; else x.y = (x.y || 0) + 1;
       if (x.g !== undefined || x.y >= YANLIS) {
         x.n = 0; if (x.g === undefined) x.g = 0;
-        if (!gucCevap(x, ok, now)) return { olay: ok ? 'gucDevam' : 'guc', gelir: x.gelir };
+        if (!gucCevap(x, ok, now, GUC)) return { olay: ok ? 'gucDevam' : 'guc', gelir: x.gelir };
         delete x.g; x.gelir = sonra(d, now, 0); return { olay: 'gucBitti', gelir: x.gelir };
       }
       if (!ok) { x.n = 0; x.gelir = sonra(d, now, 0); return { olay: 'bas', gelir: x.gelir }; }
@@ -185,18 +190,18 @@
     const l = [];
     for (const no of Object.keys(d.sayfalar)) {
       const p = d.sayfalar[no];
-      if (p.guc) for (const k of Object.keys(p.guc)) l.push({ no: +no, tur: 's', satir: +k, n: 0, g: p.guc[k].g, gelir: p.guc[k].gelir });
+      if (p.guc) for (const k of Object.keys(p.guc)) l.push({ no: +no, tur: 's', satir: +k, n: 0, g: p.guc[k].g, h: true, gelir: p.guc[k].gelir });
       else if (p.toplu) l.push({ no: +no, tur: 't', n: p.toplu.n, gelir: p.toplu.gelir });
       else if (!p.uzun) for (const k of Object.keys(p.s)) if (p.s[k].n < KEZ) l.push({ no: +no, tur: 's', satir: +k, n: p.s[k].n, g: p.s[k].g, gelir: p.s[k].gelir });
     }
     return l.sort((a, b) => a.gelir - b.gelir || a.no - b.no || a.satir - b.satir);
   }
   function uzunlar(d, gun) {
-    return Object.keys(d.sayfalar).filter(no => d.sayfalar[no].uzun && d.sayfalar[no].uzun.gun <= gun)
+    return Object.keys(d.sayfalar).filter(no => d.sayfalar[no].uzun && !d.sayfalar[no].guc && d.sayfalar[no].uzun.gun <= gun)
       .map(no => ({ no: +no, tur: 'u', n: d.sayfalar[no].uzun.k, gun: d.sayfalar[no].uzun.gun }));
   }
   /* Yakın sorular birleşir: ara çok kısalmasın diye payı aranın beşte biri, en çok 5 dk (ilk soruda 2 dk). */
-  const pay = x => Math.min(5, (x.g === undefined ? ara(x.n) : GUC[x.g]) / 5) * DK;
+  const pay = x => Math.min(5, (x.g === undefined ? ara(x.n) : (x.h ? HATA : GUC)[x.g]) / 5) * DK;
   /** Şimdi sorulacaklar, sayfa ve satır sırasıyla. acik: soru ekranı açıkken yakın sorular da hemen sorulur. */
   function sorular(d, now, acik) {
     const k = kisalar(d), u = uzunlar(d, gunOf(now));
@@ -255,6 +260,6 @@
   }
 
   const API = { DK, SAYFA, SATIR, KEZ, UZUN, gunOf, gunYazi, gunTarih, gunEkle, gunFark, dk, saatYazi, gunSaat, uykudan, cuz, cuzSayfalari, yeni, temizle, sayfa, asama,
-    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, gecir, cevap, gucSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
+    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, gecir, cevap, hataSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else kok.Ezber = API;
 })(this);

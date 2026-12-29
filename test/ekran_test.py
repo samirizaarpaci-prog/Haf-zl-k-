@@ -7,7 +7,7 @@ KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src
 CIKTI = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hafizlik-ekran'
 os.makedirs(CIKTI, exist_ok=True)
 KOPRU = """window.__b=[];window.__izin=false;window.HafizlikAndroid={bildirimler(j){window.__b.push(JSON.parse(j))},bildirimIzni(){return window.__izin},
-izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.3.0'}};"""
+izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.4.0'}};"""
 
 class Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -86,13 +86,23 @@ with sync_playwright() as pw:
     s.click('text="Hatırlamadım"'); s.click('text="Tamam"'); ileri(11); s.click('text=Tekrara başla'); s.click('text="Hatırlamadım"')
     assert 'Nerede takıldın' in m('.soru-ad'); s.click('text=Geri al'); assert 'Sayfanın tamamı' in m('.soru-ad'); s.click('text="Hatırlamadım"')
     satir(3).click(); satir(7).click(); satir(9).click(); satir(9).click(); resim('takilinan'); tasma()
-    s.click('text=2 satırı güçlendir'); s.click('text="Tamam"'); assert sorted(durum()['sayfalar']['12']['guc']) == ['3', '7']
+    s.click('text=2 satırı tekrara al'); s.click('text="Tamam"'); assert sorted(durum()['sayfalar']['12']['guc']) == ['3', '7']
     s.evaluate("window.hafizlikDeneme('sayfa:12')"); resim('guclenen'); s.click('[data-e=kapat]')
-    ileri(4); s.click('text=Tekrara başla'); assert 'Güçlendirme 1' in m('.soru-ad') and 'ilk kelimesine' in m('.soru-alt'); resim('guc-soru')
-    for _ in range(2): s.click('text="Hatırladım"')
-    s.click('text="Tamam"'); ileri(7); s.click('text=Tekrara başla'); assert 'bakmadan' in m('.soru-alt')
-    for _ in range(2): s.click('text="Hatırladım"')
-    s.click('text="Tamam"'); assert 'guc' not in durum()['sayfalar']['12'] and durum()['sayfalar']['12']['zor']
+    def hatalar_bitsin(kac, son):
+        for i, dk in enumerate((6, 11, 21)):
+            ileri(dk); s.click('text=Tekrara başla'); assert f'Hata tekrarı {i + 1}' in m('.soru-ad')
+            if i == 0: resim('hata-soru')
+            for _ in range(kac): s.click('text="Hatırladım"')
+            if i < 2 or son: s.click('text="Tamam"')
+    hatalar_bitsin(2, True)
+    # hata adresi: aşama korunur
+    ileri(11); s.click('text=Tekrara başla'); assert 'Sayfanın tamamı' in m('.soru-ad'); resim('sayfa-soru'); s.click('text="Hatırladım"'); s.click('text="Tamam"')
+    assert durum()['sayfalar']['12']['toplu']['n'] == 1; ileri(26); s.click('text=Tekrara başla'); s.click('text=Hata yaptığım'); s.click('text=Vazgeç')
+    s.click('text=Hata yaptığım'); satir(5).click(); resim('hata-sec'); tasma(); s.click('text=1 satırı tekrara al'); s.click('text=Geri al'); assert 'Sayfanın tamamı' in m('.soru-ad')
+    s.click('text=Hata yaptığım'); satir(5).click(); s.click('text=1 satırı tekrara al'); s.click('text="Tamam"')
+    s.evaluate("window.hafizlikDeneme('sayfa:12')"); resim('hata-sayfa'); s.click('[data-e=kapat]')
+    hatalar_bitsin(1, False); assert 'Sayfanın tamamı' in m('.soru-ad') and '2. soru' in m('.soru-ad'); s.click('[data-e=kapat]')
+    assert 'guc' not in durum()['sayfalar']['12'] and durum()['sayfalar']['12']['zor']
     # dolu örnek
     s.evaluate("window.hafizlikDeneme('ornek')"); resim('ornek-bugun')
     for x in ('sayfalar', 'takvim', 'ayarlar'):

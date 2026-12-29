@@ -10,8 +10,10 @@
 3. **Uzun tekrar:** Ertesi gün, sonra Bilgi Odası'nın Uzayan aralıkları: 1, 3, 6, 16, 39, 98, 244, 610 gün (sonra 610 günde bir).
 
 - **Hatırlamadım:** satırda o satırın, toplu ve uzun tekrarda sayfanın toplu döngüsü baştan başlar.
+- **Hata adresi:** sayfa tekrarında hata yapılan satırlar gösterilir; 5, 10, 20 dk sonra sorulur (yanlışta yine 5 dk), sonra ayrıca
+  sorulmaz. Sayfa tekrarı bu sırada ertelenir, aşaması korunur.
 - **Üst üste iki yanlış:** satır güçlendirmeye girer (3 dk ilk kelimeye bakarak, 6 dk bakmadan), sonra normal döngüsü başlar.
-  Sayfada takılınan satırlar seçilip güçlendirilir, sonra toplu döngü başlar; uzun araları 1, 2, 4, 8, 16 gün olur ve üst üste
+  Sayfada takılınan satırlar seçilir (5, 10, 20 dk), sonra toplu döngü başlar; uzun araları 1, 2, 4, 8, 16 gün olur ve üst üste
   5 kez hatırlanınca normale (39 gün) döner.
 - **Uyku saati** (varsayılan 23.00-07.00): sorular bu saatlerde de kendi vaktinde gelir, bildirimi sessizdir.
   Cevaplanmayan kısa sorular kalkışta sesli hatırlatılır.
@@ -31,6 +33,7 @@
 
 ## Yenilikler
 
+- **1.4.0**: Sayfa tekrarında hata adresi: hatalı satırlar 5, 10, 20 dakika sonra sorulur, sayfa tekrarı ertelenir.
 - **1.3.0**: Son satır ezberlendiği anda satır soruları biter, sayfa tekrarı başlar.
 - **1.2.0**: Üst üste iki kez hatırlanmayan satır ve sayfa için güçlendirme düzeni.
 - **1.1.0**: Uykuya denk gelen soru beklemez, vaktinde sessiz bildirimle gelir; cevaplanmazsa aşamasını koruyarak bekler ve kalkışta hatırlatılır.

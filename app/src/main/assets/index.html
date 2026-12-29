@@ -228,6 +228,9 @@ const E = window.Ezber, A = window.HafizlikAndroid || null;
 const ANAHTAR = 'hafizlik604.durum.v1', YENILIK_ANAHTARI = 'hafizlik604.yenilik';
 /* En üstteki sürüm app/build.gradle içindeki surumAdi ile aynı olmalı. */
 const YENILIKLER = [
+  ['1.4.0', ['Sayfa tekrarında “Hata yaptığım satırları göster” düğmesi: hatalı satırlara dokunursun.',
+    'Hatalı satırlar 5, 10 ve 20 dakika sonra sorulur, sonra ayrıca sorulmaz.',
+    'Bu sırada sayfa tekrarı ertelenir, aşaması silinmez. Satırlar bitince kaldığı yerden sürer.']],
   ['1.3.0', ['Sayfanın son satırını da yeşile çevirdiğin anda satır soruları biter, sayfa tekrarı başlar.',
     'Sayfanın tamamı ilk kez 10 dakika sonra sorulur.']],
   ['1.2.0', ['Üst üste iki kez hatırlanmayan satır güçlendirmeye girer: 3 dakika sonra ilk kelimesine bakarak, 6 dakika sonra bakmadan.',
@@ -320,8 +323,8 @@ const mini = p => '<span class="mini" aria-hidden="true">' + Array.from({ length
 
 function sayfaDurumu(no) {
   const p = E.sayfa(durum, no), a = E.asama(p), n = simdi();
+  if (p.guc) { const l = Object.values(p.guc).map(x => x.gelir), en = Math.min(...l); return l.length + ' hatalı satır · ' + (en <= n ? 'soru var' : zaman(en)); }
   if (a === 'uzun') return 'Sıradaki tekrar ' + (p.uzun.gun <= E.gunOf(n) ? 'bugün' : gunAdi(p.uzun.gun));
-  if (p.guc) { const l = Object.values(p.guc).map(x => x.gelir), en = Math.min(...l); return l.length + ' satır güçleniyor · ' + (en <= n ? 'soru var' : zaman(en)); }
   if (a === 'toplu') return 'Toplu tekrar ' + p.toplu.n + '/5 · ' + (p.toplu.gelir <= n ? 'şimdi' : zaman(p.toplu.gelir));
   const e = E.ezberli(p), k = E.kisalar(durum).find(x => x.no === +no);
   return e + '/' + p.satir + ' satır ezberlendi' + (k ? ' · ' + (k.gelir <= n ? 'soru var' : zaman(k.gelir)) : '');
@@ -373,8 +376,8 @@ function satirlarHtml(p, sor, dugme) {
     const k = i + 1, gc = p.guc && p.guc[k], x = gc ? Object.assign({ n: 0 }, gc) : p.s[k], et = dugme ? 'button type="button" data-e="satir" data-d="' + k + '"' : 'div';
     let ic = '', ad = k + '. satır';
     if (x && dugme) {
-      ic = x.g !== undefined ? '<b>Güçlendirme ' + x.g + '/2</b><small>' + (x.gelir <= n ? 'soru var' : zaman(x.gelir)) + '</small>' : x.n >= E.KEZ ? IKON.tik : Array.from({ length: E.KEZ }, (_, j) => '<i' + (j < x.n ? ' class="d"' : '') + '></i>').join('') + '<small>' + (x.gelir <= n ? 'soru var' : zaman(x.gelir)) + '</small>';
-      ad += x.g !== undefined ? ', güçlendirme ' + x.g + '/2' : x.n >= E.KEZ ? ', tamamlandı' : ', ezberlendi, ' + x.n + '/5';
+      ic = x.g !== undefined ? '<b>' + (gc ? 'Hata tekrarı ' + x.g + '/3' : 'Güçlendirme ' + x.g + '/2') + '</b><small>' + (x.gelir <= n ? 'soru var' : zaman(x.gelir)) + '</small>' : x.n >= E.KEZ ? IKON.tik : Array.from({ length: E.KEZ }, (_, j) => '<i' + (j < x.n ? ' class="d"' : '') + '></i>').join('') + '<small>' + (x.gelir <= n ? 'soru var' : zaman(x.gelir)) + '</small>';
+      ad += x.g !== undefined ? (gc ? ', hata tekrarı ' + x.g + '/3' : ', güçlendirme ' + x.g + '/2') : x.n >= E.KEZ ? ', tamamlandı' : ', ezberlendi, ' + x.n + '/5';
     }
     return '<' + et + ' class="satir' + (x ? ' e' : '') + (sor && (sor === k || sor === 'hepsi') ? ' sor' : '') + '" aria-label="' + ad + '"><em>' + k + '</em><u>' + ic + '</u></' + (dugme ? 'button' : 'div') + '>';
   }).join('');
@@ -384,7 +387,7 @@ const noktalar = n => '<div class="noktalar" aria-label="' + n + '/5">' + Array.
 function sayfaHtml(no) {
   const p = E.sayfa(durum, no), a = E.asama(p), e = E.ezberli(p);
   let ust;
-  if (p.guc) ust = '<div class="durum-kart">' + IKON.don + '<div><b>' + Object.keys(p.guc).length + ' satır güçleniyor</b><small>Toparlanınca sayfa 10 dakika sonra yeniden toplu sorulur.</small></div></div>';
+  if (p.guc) ust = '<div class="durum-kart">' + IKON.don + '<div><b>' + Object.keys(p.guc).length + ' hatalı satır tekrarda</b><small>Sayfa tekrarı ertelendi. ' + (p.toplu && p.toplu.bas ? 'Satırlar bitince 10 dakikadan başlar.' : 'Satırlar bitince kaldığı yerden sürer.') + '</small></div></div>';
   else if (a === 'toplu') ust = '<div class="durum-kart">' + IKON.don + '<div><b>Toplu tekrar: ' + (p.toplu.gelir <= simdi() ? 'şimdi' : zaman(p.toplu.gelir)) + '</b><small>Bütün satırlar ezberlendi. Sayfa bir bütün olarak 5 kez sorulur.</small>' + noktalar(p.toplu.n) + '</div></div>' + (E.secilebilir(p) ? '<button type="button" class="btn hafif genis" style="margin-bottom:12px" data-e="takildim">Takıldığım satırları seç</button>' : '');
   else if (a === 'uzun') ust = '<div class="durum-kart uzun">' + IKON.takvim + '<div><b>Sıradaki tekrar: ' + (p.uzun.gun <= E.gunOf(simdi()) ? 'bugün' : gunAdi(p.uzun.gun)) + '</b><small>Hatırlarsan bir sonraki ' + E.uzunSonra(p.uzun.k, p.zor).gun + ' gün sonra.' + (p.zor ? ' Bu sayfada zorlandığın için aralar kısa.' : '') + '</small></div></div>';
   else ust = '<p class="yonerge">' + (e ? e + '/' + p.satir + ' satır ezberlendi, ' + E.tamamSatir(p) + ' satır tamamlandı.' : 'Ezberlediğin satıra dokun. İlk soru 10 dakika sonra gelir.') + '</p>';
@@ -397,10 +400,10 @@ function sayfaHtml(no) {
 
 /* ── soru ekranı ── */
 function secimHtml() {
-  const { no, l } = oturum.sec, p = durum.sayfalar[no];
-  return '<div class="katman-ic soru secim"><div class="soru-ad"><span>' + no + '. sayfa · üst üste iki kez hatırlanmadı</span><b style="font-size:27px">Nerede takıldın?</b><span>Takıldığın satırlara dokun. Yalnızca onlar güçlendirilir.</span></div>' +
+  const { no, l, hata } = oturum.sec, p = durum.sayfalar[no];
+  return '<div class="katman-ic soru secim"><div class="soru-ad"><span>' + no + '. sayfa' + (hata ? '' : ' · üst üste iki kez hatırlanmadı') + '</span><b style="font-size:27px">' + (hata ? 'Nerede hata yaptın?' : 'Nerede takıldın?') + '</b><span>Satırlara dokun. 5, 10 ve 20 dakika sonra sorulurlar, sayfa tekrarı ertelenir.</span></div>' +
     '<div class="mushaf">' + Array.from({ length: p.satir }, (_, i) => '<button type="button" class="satir e' + (l.has(i + 1) ? ' sec' : '') + '" data-e="takil" data-d="' + (i + 1) + '" aria-pressed="' + l.has(i + 1) + '" aria-label="' + (i + 1) + '. satır"><em>' + (i + 1) + '</em><u></u></button>').join('') + '</div>' +
-    '<div class="soru-alt"><div class="ikili"><button type="button" class="btn hafif" data-e="sec-gec">Seçmeden geç</button><button type="button" class="btn yaldizli" data-e="sec-tamam"' + (l.size ? '' : ' disabled style="opacity:.45"') + '>' + (l.size ? l.size + ' satırı güçlendir' : 'Satır seç') + '</button></div></div></div>';
+    '<div class="soru-alt"><div class="ikili"><button type="button" class="btn hafif" data-e="sec-gec">' + (hata ? 'Vazgeç' : 'Seçmeden geç') + '</button><button type="button" class="btn yaldizli" data-e="sec-tamam"' + (l.size ? '' : ' disabled style="opacity:.45"') + '>' + (l.size ? l.size + ' satırı tekrara al' : 'Satır seç') + '</button></div></div></div>';
 }
 function soruHtml() {
   if (oturum.sec) return secimHtml();
@@ -413,9 +416,9 @@ function soruHtml() {
   oturum.soru = q;
   const p = durum.sayfalar[q.no], tek = q.tur === 's';
   return '<div class="katman-ic soru"><div class="katman-bas"><button type="button" class="kare-btn" data-e="kapat" aria-label="Kapat">' + IKON.kapat + '</button><div><p>' + l.length + ' soru var</p></div></div>' +
-    '<div class="soru-ad"><span>' + q.no + '. sayfa · ' + E.cuz(q.no) + '. cüz</span><b>' + (tek ? q.satir + '. satır' : 'Sayfanın tamamı') + '</b><span>' + (q.g !== undefined ? 'Güçlendirme ' + (q.g + 1) + ' / 2' : q.tur === 'u' ? 'Uzun tekrar' : (tek ? '' : 'Toplu tekrar ') + (q.n + 1) + '. soru / 5') + '</span></div>' +
+    '<div class="soru-ad"><span>' + q.no + '. sayfa · ' + E.cuz(q.no) + '. cüz</span><b>' + (tek ? q.satir + '. satır' : 'Sayfanın tamamı') + '</b><span>' + (q.h ? 'Hata tekrarı ' + (q.g + 1) + ' / 3' : q.g !== undefined ? 'Güçlendirme ' + (q.g + 1) + ' / 2' : q.tur === 'u' ? 'Uzun tekrar' : (tek ? '' : 'Toplu tekrar ') + (q.n + 1) + '. soru / 5') + '</span></div>' +
     '<div class="mushaf">' + satirlarHtml(p, tek ? q.satir : 'hepsi', false) + '</div>' +
-    '<div class="soru-alt"><p>' + (q.g === 0 ? 'Satırın ilk kelimesine bak, gerisini ezberden oku.' : q.g === 1 ? 'Bu kez hiç bakmadan oku.' : 'Ezberden oku. Takılırsan Mushaf’tan bak.') + '</p><div class="ikili"><button type="button" class="btn tehlikeli" data-e="cevap" data-d="0">Hatırlamadım</button><button type="button" class="btn yesil" data-e="cevap" data-d="1">Hatırladım</button></div></div></div>';
+    '<div class="soru-alt"><p>' + (q.h ? 'Hata yaptığın satırı ezberden oku.' : q.g === 0 ? 'Satırın ilk kelimesine bak, gerisini ezberden oku.' : q.g === 1 ? 'Bu kez hiç bakmadan oku.' : 'Ezberden oku. Takılırsan Mushaf’tan bak.') + '</p>' + (tek ? '' : '<button type="button" class="btn hafif genis" style="margin-bottom:10px" data-e="hata">Hata yaptığım satırları göster</button>') + '<div class="ikili"><button type="button" class="btn tehlikeli" data-e="cevap" data-d="0">Hatırlamadım</button><button type="button" class="btn yesil" data-e="cevap" data-d="1">Hatırladım</button></div></div></div>';
 }
 function katmanCiz() {
   const k = $('#katman'), h = oturum ? soruHtml() : acikSayfa ? sayfaHtml(acikSayfa) : '';
@@ -462,7 +465,7 @@ function ayarlarHtml() {
     (izin === false ? '<div><span><b>Bildirim izni</b><small>Kapalı</small></span><button type="button" class="kucuk-btn" data-e="izin">İzin ver</button></div>' : '') +
     (kesin === false ? '<div><span><b>Tam vaktinde gelsin</b><small>“Alarmlar ve hatırlatıcılar” izni kapalı</small></span><button type="button" class="kucuk-btn" data-e="kesin">Aç</button></div>' : '') + '</div>' +
     '<section class="bolum"><div class="bolum-bas"><h2>Uyku saati</h2></div><div class="kart ayar"><label><span><b>Yatış</b></span><input type="time" data-ayar="uykuBas" value="' + y.uykuBas + '"></label><label><span><b>Kalkış</b><small>Uykuda sorular sessiz gelir. Cevaplamadıkların bu saatte yeniden hatırlatılır.</small></span><input type="time" data-ayar="uykuSon" value="' + y.uykuSon + '"></label></div></section>' +
-    '<section class="bolum"><div class="bolum-bas"><h2>Nasıl çalışır?</h2></div><ol class="kart nasil"><li><b>Satırlar.</b> Ezberlediğin satır 10 dakika sonra sorulur. Hatırladıkça ara 2,5 katına çıkar: 25 dakika, 1 saat, 2,5 saat, 6,5 saat. Bu sorular sayfanın bütün satırları ezberlenene kadar sürer.</li><li><b>Toplu tekrar.</b> Son satırı da yeşile çevirdiğin anda satır soruları biter. Sayfa bir bütün olarak aynı aralarla 5 kez sorulur.</li><li><b>Uzun tekrar.</b> Sayfa ertesi gün gelir. Sonra Bilgi Odası gibi 3, 6, 16, 39, 98, 244 ve 610 gün arayla sürer.</li><li><b>Hatırlamadım.</b> Satırda o satır, sayfada toplu tekrar baştan başlar. Mushaf’tan bakıp düzelt.</li><li><b>Üst üste iki yanlış.</b> Satır güçlendirmeye girer: 3 dakika sonra ilk kelimesine bakarak, 6 dakika sonra bakmadan okursun. İkisini de bilince normal döngü başlar. Sayfada takıldığın satırları seçersin, yalnızca onlar güçlenir. O sayfanın uzun araları 1, 2, 4, 8, 16 gün olur, üst üste 5 kez hatırlayınca normale döner.</li><li><b>Cevaplamazsan.</b> Soru kaldığı aşamada seni bekler. Sıradaki ara, cevap verdiğin andan sayılır.</li></ol></section>' +
+    '<section class="bolum"><div class="bolum-bas"><h2>Nasıl çalışır?</h2></div><ol class="kart nasil"><li><b>Satırlar.</b> Ezberlediğin satır 10 dakika sonra sorulur. Hatırladıkça ara 2,5 katına çıkar: 25 dakika, 1 saat, 2,5 saat, 6,5 saat. Bu sorular sayfanın bütün satırları ezberlenene kadar sürer.</li><li><b>Toplu tekrar.</b> Son satırı da yeşile çevirdiğin anda satır soruları biter. Sayfa bir bütün olarak aynı aralarla 5 kez sorulur.</li><li><b>Uzun tekrar.</b> Sayfa ertesi gün gelir. Sonra Bilgi Odası gibi 3, 6, 16, 39, 98, 244 ve 610 gün arayla sürer.</li><li><b>Hatırlamadım.</b> Satırda o satır, sayfada toplu tekrar baştan başlar. Mushaf’tan bakıp düzelt.</li><li><b>Hata adresi.</b> Sayfayı okurken birkaç satırda hata yaptıysan o satırları göster. 5, 10 ve 20 dakika sonra sorulurlar, sonra yalnızca sayfanın içinde tekrar edilirler. Bu sırada sayfa tekrarı ertelenir, aşaması silinmez.</li><li><b>Üst üste iki yanlış.</b> Satır güçlendirmeye girer: 3 dakika sonra ilk kelimesine bakarak, 6 dakika sonra bakmadan okursun. İkisini de bilince normal döngü başlar. Sayfada takıldığın satırları seçersin, sonra toplu tekrar baştan başlar. O sayfanın uzun araları 1, 2, 4, 8, 16 gün olur, üst üste 5 kez hatırlayınca normale döner.</li><li><b>Cevaplamazsan.</b> Soru kaldığı aşamada seni bekler. Sıradaki ara, cevap verdiğin andan sayılır.</li></ol></section>' +
     '<section class="bolum"><div class="kart ayar"><button type="button" data-e="yenilikler"><span><b>Yenilikler</b><small>Sürüm ' + esc(kopru('surum') || YENILIKLER[0][0]) + '</small></span></button><div><span><b>SRA Atölye</b><small>Kayıtlar yalnızca bu telefonda durur. Uygulama internet kullanmaz.</small></span></div></div></section>';
 }
 
@@ -515,7 +518,8 @@ const EYLEM = {
     const ok = d === '1', o = oturum;
     oturum.soru = null; o.sayi++; if (!ok) o.yanlis++;
     const adi = q.no + '. sayfa' + (q.tur === 's' ? ', ' + q.satir + '. satır' : '');
-    const sonuc = yap(() => E.cevap(durum, q, ok, simdi()), r => r.olay === 'zorSayfa' ? 'Üst üste iki kez hatırlanmadı.' : r.olay === 'guc' ? 'Mushaf’tan bak. Güçlendirme sorusu: ' + zaman(r.gelir) : r.olay === 'gucDevam' ? 'Şimdi bakmadan: ' + zaman(r.gelir) :
+    const sonuc = yap(() => E.cevap(durum, q, ok, simdi()), r => r.olay === 'zorSayfa' ? 'Üst üste iki kez hatırlanmadı.' : r.olay === 'sayfaDevam' ? 'Hatalı satırlar tamam. Sayfa tekrarı kaldığı yerden sürüyor.' :
+      r.olay === 'guc' ? 'Mushaf’tan bak. Yeniden soru: ' + zaman(r.gelir) : r.olay === 'gucDevam' ? (q.h ? 'Sıradaki soru: ' : 'Şimdi bakmadan: ') + zaman(r.gelir) :
       r.olay === 'gucBitti' ? adi + ' toparlandı.' + (r.gelir ? ' Normal döngü: ' + zaman(r.gelir) : '') : r.olay === 'bas' ? 'Mushaf’tan bak. Yeniden soru: ' + zaman(r.gelir) : r.olay === 'satirTamam' ? adi + ' tamamlandı.' :
       r.olay === 'toplu' ? (durum.sayfalar[q.no].zor ? 'Satırlar toparlandı. Toplu' : 'Bütün satırlar tamam. Toplu') + ' tekrar: ' + zaman(r.gelir) : r.olay === 'uzun' ? adi + ': sıradaki tekrar ' + gunAdi(r.gun) : adi + ': sıradaki soru ' + zaman(r.gelir));
     if (sonuc && sonuc.olay === 'zorSayfa') o.sec = { no: q.no, l: new Set() };
@@ -525,9 +529,12 @@ const EYLEM = {
   takil(d) { const l = oturum.sec.l; if (!l.delete(+d)) l.add(+d); const y = $('#katman').scrollTop; ciz(); $('#katman').scrollTop = y; },
   'sec-gec'() { oturum.sec = null; ciz(); },
   'sec-tamam'() {
-    const { no, l } = oturum.sec; if (!l.size) return;
-    oturum.sec = null; yap(() => E.gucSec(durum, no, Array.from(l), simdi()), () => l.size + ' satır güçlendirmede. İlk soru: ' + zaman(simdi() + 3 * E.DK)); ciz(); $('#katman').scrollTop = 0;
+    const { no, l, hata } = oturum.sec, o = oturum; if (!l.size) return;
+    o.sec = null; if (hata) { o.sayi++; o.soru = null; }
+    yap(() => E.hataSec(durum, no, Array.from(l), simdi(), !hata), () => l.size + ' satır tekrara alındı. İlk soru: ' + zaman(simdi() + 5 * E.DK));
+    if (hata) { const g = tostGeri; tostGeri = () => { o.sayi--; g(); }; } ciz(); $('#katman').scrollTop = 0;
   },
+  hata() { const q = oturum && oturum.soru; if (!q) return; oturum.sec = { no: q.no, l: new Set(), hata: true }; ciz(); $('#katman').scrollTop = 0; },
   takildim() { oturum = { sayi: 0, yanlis: 0, sec: { no: acikSayfa, l: new Set() } }; acikSayfa = 0; ciz(); $('#katman').scrollTop = 0; },
   ay(d) { const [y, a] = takAy.split('-').map(Number); takAy = E.gunYazi(new Date(y, a - 1 + +d, 1)).slice(0, 7); ciz(); },
   gun(d) { takGun = d; ciz(); },
