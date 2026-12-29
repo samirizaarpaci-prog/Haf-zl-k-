@@ -7,7 +7,7 @@ KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src
 CIKTI = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hafizlik-ekran'
 os.makedirs(CIKTI, exist_ok=True)
 KOPRU = """window.__b=[];window.__izin=false;window.HafizlikAndroid={bildirimler(j){window.__b.push(JSON.parse(j))},bildirimIzni(){return window.__izin},
-izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.4.0'}};"""
+izinIste(){window.__izin=true;setTimeout(()=>window.hafizlikIzin(),10)},kesinVar(){return true},kesinAyar(){},surum(){return '1.5.0'}};"""
 
 class Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -105,8 +105,17 @@ with sync_playwright() as pw:
     assert 'guc' not in durum()['sayfalar']['12'] and durum()['sayfalar']['12']['zor']
     # dolu örnek
     s.evaluate("window.hafizlikDeneme('ornek')"); resim('ornek-bugun')
-    for x in ('sayfalar', 'takvim', 'ayarlar'):
+    for x in ('sayfalar', 'kutular', 'takvim', 'ayarlar'):
         s.click(f'.menu [data-d={x}]'); resim('ornek-' + x); tasma()
+    # kutular ve aynı anda gelen tekrarlar
+    s.click('.menu [data-d=kutular]'); assert s.locator('[data-kutu=u1] .ici button').all_inner_texts() == ['3', '4'] and m('[data-kutu=t2] .sayi') == '1'
+    s.click('[data-kutu=u1] .ici button'); assert m('.yol .simdi') == '3 gün' and s.locator('.yol .gecti').count() == 3; resim('uzun-sayfa'); s.click('[data-e=kapat]')
+    ileri(65); s.click('.menu [data-d=bugun]'); vakti = s.locator('.sira[data-e=basla]'); assert vakti.count() == 3, vakti.all_inner_texts(); resim('ayni-anda'); tasma()
+    s.click('.sira[data-e=basla][data-d="11"]'); assert '11. sayfa' in m('.soru-ad') and '1 soru var' in m('.katman-bas'); s.click('text="Hatırladım"')
+    assert 'Kalan' in m('.bitti'); s.click('text="Tamam"'); assert vakti.count() == 2
+    s.click('.menu [data-d=kutular]'); assert '11' in m('[data-kutu=t3] .ici') and s.locator('.kutu .vakti').count() == 2; resim('kutular-vakti'); tasma()
+    s.evaluate('''() => { const p = JSON.stringify(durum.sayfalar[5]); for (let i = 100; i < 140; i++) durum.sayfalar[i] = JSON.parse(p); ciz(); }''')
+    assert s.locator('[data-kutu=u2] .ici button').count() == 8; s.click('[data-kutu=u2] .hepsi'); assert s.locator('[data-kutu=u2] .ici button').count() == 42; tasma()
     s.click('.menu [data-d=takvim]'); s.click('.takvim .bugun'); s.click('[aria-label="Sonraki ay"]'); resim('takvim-sonraki'); tasma()
     s.evaluate("window.hafizlikDeneme('sayfa:12')"); resim('ornek-sayfa')
     assert s.evaluate('window.hafizlikGeri()') and s.locator('#katman').is_hidden()

@@ -17,6 +17,7 @@ adb shell am start -W -n "$P/.MainActivity" > /dev/null 2>&1; sleep 12; resim 01
 ac ornek 5; resim 02-bugun
 ac sayfa:12; resim 03-sayfa
 ac sekme:sayfalar; resim 04-sayfalar
+ac sekme:kutular; resim 05-kutular
 ac sekme:takvim; resim 05-takvim
 ac sekme:ayarlar; resim 06-ayarlar
 # Satır 25 saniye sonra sorulacak; uygulama arka plandayken gerçek alarm çalmalı

@@ -96,6 +96,13 @@ dene('hata adresi: 5, 10, 20 dk; sayfa ertelenir, aşaması korunur', () => {
     const l = E.sorular(d, t); assert.equal(l.length, 1); assert.equal(l[0].n, uzun ? 3 : 2); assert.equal(l[0].tur, uzun ? 'u' : 't');
   }
 });
+dene('kutular: her sayfa bulunduğu kutuda', () => {
+  const d = kur(), t = T('2026-12-28', '08:00'), u = bitmis.sayfalar[20], y = o => Object.assign(JSON.parse(JSON.stringify(u)), o);
+  E.satirIsaretle(d, 1, 1, t); d.sayfalar[9] = { satir: 7, s: {}, toplu: null, uzun: null };
+  Object.assign(d.sayfalar, { 2: y({ uzun: null, toplu: { n: 3, gelir: t } }), 3: y({ uzun: { k: 4, gun: '2027-01-01' } }), 4: y({ zor: true, uzun: { k: 2, gun: '2027-01-01' } }), 5: y({ uzun: { k: 4, gun: '2027-01-01' } }), 6: y({ uzun: { k: 1, gun: '2026-12-28' } }) });
+  E.hataSec(d, 6, [2], t);
+  assert.deepEqual(E.kutular(d), { satir: [1], t3: [2], u4: [3, 5], z2: [4], hata: [6] });
+});
 dene('satır sayısı: işaretli satırın altına inmez, kısa sayfa topluya geçer', () => {
   const d = kur(), t = T('2026-12-28', '08:00'); E.satirIsaretle(d, 1, 7, t);
   assert(!E.satirSayisi(d, 1, 6, t)); assert(E.satirSayisi(d, 1, 7, t)); assert(!E.satirIsaretle(d, 1, 8, t));

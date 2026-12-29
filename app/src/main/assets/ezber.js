@@ -253,6 +253,19 @@
     return G;
   }
 
+  /** Sayfanın bulunduğu kutu: 'satir', 'hata', 't0'-'t4' (toplu), 'u0'-'u7' (uzun), 'z0'-'z4' (zorlanılan). Başlanmadıysa null. */
+  function kutu(p) {
+    if (!p || (asama(p) === 'satir' && !ezberli(p))) return null;
+    if (p.guc) return 'hata';
+    if (p.uzun) return (p.zor && p.uzun.k < ZOR_KEZ ? 'z' : 'u') + p.uzun.k;
+    return p.toplu ? 't' + p.toplu.n : 'satir';
+  }
+  /** { kutu: [sayfa no, …] } */
+  function kutular(d) {
+    const o = {}; for (const no of Object.keys(d.sayfalar)) { const k = kutu(d.sayfalar[no]); if (k) (o[k] = o[k] || []).push(+no); }
+    return o;
+  }
+
   function sayilar(d) {
     const o = { satir: 0, toplu: 0, uzun: 0, ezberSatir: 0 };
     for (const no of Object.keys(d.sayfalar)) { const p = d.sayfalar[no], a = asama(p); if (a !== 'satir' || ezberli(p)) o[a]++; o.ezberSatir += ezberli(p); }
@@ -260,6 +273,6 @@
   }
 
   const API = { DK, SAYFA, SATIR, KEZ, UZUN, gunOf, gunYazi, gunTarih, gunEkle, gunFark, dk, saatYazi, gunSaat, uykudan, cuz, cuzSayfalari, yeni, temizle, sayfa, asama,
-    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, gecir, cevap, hataSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, olaylar, takvim, sayilar };
+    ezberli, tamamSatir, ara, satirIsaretle, satirKaldir, satirSayisi, gecir, cevap, hataSec, secilebilir, uzunSonra, kisalar, uzunlar, sorular, siradaki, ozetYazi, kutu, kutular, olaylar, takvim, sayilar };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else kok.Ezber = API;
 })(this);
